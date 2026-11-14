@@ -24,6 +24,17 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Daily Crew cần truy cập camera để bạn chụp ảnh hoàn thành thử thách hằng ngày cùng bạn bè.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Daily Crew cần truy cập microphone để bạn ghi lại âm thanh khi sử dụng camera.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Daily Crew cần truy cập thư viện ảnh để bạn có thể tải lên ảnh thử thách từ thiết bị.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

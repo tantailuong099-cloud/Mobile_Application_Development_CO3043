@@ -1,0 +1,387 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:camera/camera.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
+import '../../../app/theme/app_theme.dart';
+
+class CameraScreen extends StatefulWidget {
+  final String groupId;
+  final String challengeId;
+  final bool isReplace;
+
+  const CameraScreen({
+    super.key,
+    required this.groupId,
+    required this.challengeId,
+    this.isReplace = false,
+  });
+
+  @override
+  State<CameraScreen> createState() => _CameraScreenState();
+}
+
+class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver {
+  final ImagePicker _picker = ImagePicker();
+  List<CameraDescription> _cameras = [];
+  CameraController? _controller;
+  int _selectedCameraIndex = 0;
+  bool _isCameraInitialized = false;
+  bool _isCapturing = false;
+  String? _cameraError;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initCamera();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final CameraController? cameraController = _controller;
+    if (cameraController == null || !cameraController.value.isInitialized) {
+      return;
+    }
+    if (state == AppLifecycleState.inactive) {
+      cameraController.dispose();
+    } else if (state == AppLifecycleState.resumed) {
+      _setupCameraController(cameraController.description);
+    }
+  }
+
+  Future<void> _initCamera() async {
+    setState(() {
+      _cameraError = null;
+    });
+
+    try {
+      if (!kIsWeb) {
+        final status = await Permission.camera.request();
+        if (status.isPermanentlyDenied) {
+          if (mounted) {
+            setState(() {
+              _cameraError = 'Quyền Camera đã bị tắt. Vui lòng mở Cài đặt ứng dụng để cấp quyền.';
+            });
+          }
+          return;
+        } else if (status.isDenied) {
+          if (mounted) {
+            setState(() {
+              _cameraError = 'Ứng dụng cần quyền Camera để chụp ảnh thử thách.';
+            });
+          }
+          return;
+        }
+      }
+
+      _cameras = await availableCameras();
+      if (_cameras.isNotEmpty) {
+        await _setupCameraController(_cameras[_selectedCameraIndex]);
+      } else {
+        if (mounted) {
+          setState(() {
+            _cameraError = 'Không tìm thấy camera trên thiết bị này.';
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _cameraError = 'Lỗi truy cập camera: $e';
+        });
+      }
+    }
+  }
+
+  Future<void> _setupCameraController(CameraDescription description) async {
+    final prevController = _controller;
+    final controller = CameraController(
+      description,
+      ResolutionPreset.high,
+      enableAudio: false,
+    );
+    _controller = controller;
+
+    if (prevController != null) {
+      await prevController.dispose();
+    }
+
+    try {
+      await controller.initialize();
+      if (mounted) {
+        setState(() {
+          _isCameraInitialized = true;
+          _cameraError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isCameraInitialized = false;
+          _cameraError = 'Không thể khởi động camera: $e';
+        });
+      }
+    }
+  }
+
+  Future<void> _flipCamera() async {
+    if (_cameras.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Thiết bị chỉ có 1 camera'),
+          duration: Duration(seconds: 1),
+        ),
+      );
+      return;
+    }
+    _selectedCameraIndex = (_selectedCameraIndex + 1) % _cameras.length;
+    await _setupCameraController(_cameras[_selectedCameraIndex]);
+  }
+
+  Future<void> _takePicture() async {
+    if (_isCapturing) return;
+
+    if (_controller != null && _controller!.value.isInitialized) {
+      setState(() => _isCapturing = true);
+      try {
+        final XFile photo = await _controller!.takePicture();
+        if (mounted) {
+          final bytes = await photo.readAsBytes();
+          context.push(
+            '/preview?groupId=${widget.groupId}&challengeId=${widget.challengeId}&isReplace=${widget.isReplace}',
+            extra: {
+              'bytes': bytes,
+              'name': photo.name,
+              'path': photo.path,
+            },
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Chụp ảnh thất bại: $e'),
+              backgroundColor: AppTheme.coralColor,
+            ),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isCapturing = false);
+      }
+    } else {
+      // Fallback to picker
+      _pickImage(ImageSource.camera);
+    }
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    if (_isCapturing) return;
+    setState(() => _isCapturing = true);
+
+    try {
+      final pickedFile = await _picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 85,
+      );
+
+      if (pickedFile != null && mounted) {
+        final bytes = await pickedFile.readAsBytes();
+        context.push(
+          '/preview?groupId=${widget.groupId}&challengeId=${widget.challengeId}&isReplace=${widget.isReplace}',
+          extra: {
+            'bytes': bytes,
+            'name': pickedFile.name,
+            'path': pickedFile.path,
+          },
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Không thể chọn ảnh: $e'),
+            backgroundColor: AppTheme.coralColor,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCapturing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          widget.isReplace ? 'Chụp lại ảnh' : 'Daily Challenge',
+          style: const TextStyle(color: Colors.white, fontSize: 18),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppTheme.cardColor,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppTheme.borderColor),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Camera Preview or Fallback
+                      if (_isCameraInitialized &&
+                          _controller != null &&
+                          _controller!.value.isInitialized)
+                        Center(
+                          child: CameraPreview(_controller!),
+                        )
+                      else if (_cameraError != null)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.videocam_off_outlined,
+                                  size: 64,
+                                  color: AppTheme.coralColor,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  _cameraError!,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: AppTheme.textPrimary,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                ElevatedButton.icon(
+                                  onPressed: _initCamera,
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const Text('Thử kết nối lại'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.primaryColor,
+                                    foregroundColor: AppTheme.cardColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                TextButton.icon(
+                                  onPressed: () => _pickImage(ImageSource.camera),
+                                  icon: const Icon(Icons.camera_alt_outlined),
+                                  label: const Text('Mở camera hệ thống'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppTheme.primaryColor,
+                                  ),
+                                ),
+                                if (!kIsWeb) ...[
+                                  const SizedBox(height: 8),
+                                  TextButton.icon(
+                                    onPressed: openAppSettings,
+                                    icon: const Icon(Icons.settings_outlined),
+                                    label: const Text('Mở Cài đặt quyền'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        const Center(
+                          child: CircularProgressIndicator(color: AppTheme.primaryColor),
+                        ),
+
+                      // Overlay loading spinner when capturing or picking
+                      if (_isCapturing)
+                        Container(
+                          color: Colors.black54,
+                          child: const Center(
+                            child: CircularProgressIndicator(color: AppTheme.primaryColor),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // Controls Bar
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  // Gallery picker button
+                  IconButton(
+                    iconSize: 32,
+                    icon: const Icon(Icons.photo_library_outlined, color: Colors.white),
+                    tooltip: 'Chọn ảnh từ thư viện',
+                    onPressed: () => _pickImage(ImageSource.gallery),
+                  ),
+
+                  // Shutter button
+                  GestureDetector(
+                    onTap: _takePicture,
+                    child: Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 4),
+                      ),
+                      child: Center(
+                        child: Container(
+                          width: 60,
+                          height: 60,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.primaryColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Camera switch button
+                  IconButton(
+                    iconSize: 32,
+                    icon: const Icon(Icons.flip_camera_ios_outlined, color: Colors.white),
+                    tooltip: 'Đổi camera',
+                    onPressed: _flipCamera,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
