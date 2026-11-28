@@ -81,11 +81,11 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Replace Existing Photo?', style: TextStyle(color: AppTheme.textPrimary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Replace Today\'s Photo?', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w700)),
         content: const Text(
-          'You already have a photo submitted for today\'s challenge in this crew. Would you like to overwrite it with this new photo?',
-          style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+          'You already have a photo submitted for today in this crew. Would you like to overwrite it with this new photo?',
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 14, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -93,12 +93,15 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
             child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryColor),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryColor,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               _submit(replace: true);
             },
-            child: const Text('Replace', style: TextStyle(color: Colors.black)),
+            child: const Text('Replace'),
           ),
         ],
       ),
@@ -108,77 +111,90 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: AppTheme.backgroundColor,
+        elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Preview & Caption', style: TextStyle(color: Colors.white)),
+        title: Text(
+          widget.isReplaceInitial ? 'Retake Photo' : 'Daily Snap Preview',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Photo Container
-              Container(
-                height: 380,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.borderColor),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: widget.bytes.isNotEmpty
-                    ? Image.memory(
-                        widget.bytes,
-                        fit: BoxFit.cover,
-                      )
-                    : (widget.file != null
-                        ? Image.file(
-                            widget.file!,
+              // Photo Container with responsive AspectRatio
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardColor,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: AppTheme.borderColor),
+                  ),
+                  child: AspectRatio(
+                    aspectRatio: 0.78,
+                    child: widget.bytes.isNotEmpty
+                        ? Image.memory(
+                            widget.bytes,
                             fit: BoxFit.cover,
                           )
-                        : const Center(child: Icon(Icons.broken_image_rounded))),
+                        : (widget.file != null
+                            ? Image.file(
+                                widget.file!,
+                                fit: BoxFit.cover,
+                              )
+                            : const Center(child: Icon(Icons.broken_image_rounded, size: 48))),
+                  ),
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
 
               if (_errorMessage != null) ...[
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppTheme.coralColor.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppTheme.coralColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.coralColor.withOpacity(0.3)),
                   ),
-                  child: Text(
-                    _errorMessage!,
-                    style: const TextStyle(color: AppTheme.coralColor, fontSize: 13),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppTheme.coralColor, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(color: AppTheme.coralColor, fontSize: 13),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
               ],
 
-              // Caption input
+              // Caption input field
               TextField(
                 controller: _captionController,
-                maxLength: 100,
-                style: const TextStyle(color: Colors.white),
+                maxLength: 120,
+                style: const TextStyle(color: AppTheme.textPrimary, fontSize: 15),
                 decoration: InputDecoration(
-                  hintText: 'Add a fun caption... (optional)',
-                  hintStyle: const TextStyle(color: AppTheme.textSecondary),
-                  filled: true,
-                  fillColor: AppTheme.cardColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: AppTheme.borderColor),
-                  ),
+                  hintText: 'Add a thought or caption... (optional)',
+                  prefixIcon: const Icon(Icons.edit_note_rounded, color: AppTheme.textSecondary),
+                  counterStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
                 ),
               ),
               const SizedBox(height: 20),
 
-              // Submit Button
+              // Primary Action Button
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -186,7 +202,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
                 onPressed: _isSubmitting ? null : () => _submit(replace: widget.isReplaceInitial),
                 icon: _isSubmitting
                     ? const SizedBox.shrink()
-                    : const Icon(Icons.send_rounded),
+                    : const Icon(Icons.send_rounded, size: 20),
                 label: _isSubmitting
                     ? const SizedBox(
                         height: 20,
@@ -196,7 +212,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
                           color: Colors.black,
                         ),
                       )
-                    : Text(widget.isReplaceInitial ? 'Replace Photo' : 'Share with Crew'),
+                    : Text(widget.isReplaceInitial ? 'Replace Snap' : 'Share with Circle'),
               ),
             ],
           ),

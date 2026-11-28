@@ -26,6 +26,9 @@ class ChallengeState {
     this.errorMessage,
   });
 
+  DailyChallengeModel? get activeChallenge =>
+      selectedChallenge ?? (todayChallenges.isNotEmpty ? todayChallenges.first : null);
+
   ChallengeState copyWith({
     List<DailyChallengeModel>? todayChallenges,
     DailyChallengeModel? selectedChallenge,

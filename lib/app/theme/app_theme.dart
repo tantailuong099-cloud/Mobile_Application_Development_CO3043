@@ -1,32 +1,44 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color background = Color(0xFF0B0B0C);
-  static const Color card = Color(0xFF1E1E20);
-  static const Color cardBorder = Color(0xFF38383B);
-  static const Color primary = Color(0xFFFFC83D); // Warm Yellow
-  static const Color coral = Color(0xFFFF6B6B); // Coral Red
-  static const Color blue = Color(0xFF6BCBFF);
-  static const Color green = Color(0xFF7EE08F);
-  static const Color purple = Color(0xFFC78BFF);
-  static const Color inputBg = Color(0xFF2A2A2C);
-  static const Color inputBorder = Color(0xFF7A7A80);
-  static const Color buttonDarkText = Color(0xFF121212);
+  // Deep modern dark background with subtle warmth
+  static const Color background = Color(0xFF0F1014);
+  // Card and surface layers with clear tonal separation
+  static const Color card = Color(0xFF181A20);
+  static const Color surface = Color(0xFF22252E);
+  static const Color surfaceHighlight = Color(0xFF2B2E3A);
+  static const Color cardBorder = Color(0xFF2B2E38);
+  static const Color cardBorderSubtle = Color(0x1FFFFFFF);
+
+  // Accent & Brand Colors
+  static const Color primary = Color(0xFFFFC83D); // Warm Golden Yellow
+  static const Color primaryGlow = Color(0x33FFC83D);
+  static const Color coral = Color(0xFFFF5C5C); // Crisp Coral Red
+  static const Color blue = Color(0xFF5CAEFF);
+  static const Color green = Color(0xFF34D399); // Mint Emerald
+  static const Color purple = Color(0xFFB37BFF);
+
+  // Inputs & Controls
+  static const Color inputBg = Color(0xFF22242C);
+  static const Color inputBorder = Color(0xFF383B46);
+  static const Color buttonDarkText = Color(0xFF111215);
+
+  // Typography Tokens
   static const Color text = Color(0xFFFFFFFF);
-  static const Color textMuted = Color(0xFFD8D8DC);
-  static const Color textError = Color(0xFFFF9C85);
-  static const Color bannerBg = Color(0xFF2E2A1E);
+  static const Color textMuted = Color(0xFF9E9EA7);
+  static const Color textSubtle = Color(0xFF6B6E7B);
+  static const Color textError = Color(0xFFFF6B6B);
 }
 
 class AppTheme {
   // Direct color accessors
   static const Color backgroundColor = AppColors.background;
   static const Color cardColor = AppColors.card;
+  static const Color surfaceColor = AppColors.surface;
   static const Color borderColor = AppColors.cardBorder;
   static const Color primaryColor = AppColors.primary;
   static const Color coralColor = AppColors.coral;
   static const Color successColor = AppColors.green;
-  static const Color surfaceColor = AppColors.card;
   static const Color textPrimary = AppColors.text;
   static const Color textSecondary = AppColors.textMuted;
 
@@ -36,81 +48,91 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.background,
       cardColor: AppColors.card,
+      splashFactory: InkRipple.splashFactory,
+      highlightColor: Colors.transparent,
+      splashColor: AppColors.primary.withOpacity(0.08),
+      focusColor: Colors.transparent,
+      hoverColor: Colors.transparent,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.primary,
         secondary: AppColors.coral,
         surface: AppColors.card,
         error: AppColors.coral,
       ),
-      fontFamily: null, // System sans-serif
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF121212),
+        backgroundColor: AppColors.background,
         elevation: 0,
-        centerTitle: true,
-        iconTheme: IconThemeData(color: AppColors.primary),
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        iconTheme: IconThemeData(color: AppColors.text),
         titleTextStyle: TextStyle(
           color: AppColors.text,
           fontSize: 18,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
         ),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: Color(0xFF1C1C1E),
+        backgroundColor: AppColors.card,
         selectedItemColor: AppColors.primary,
         unselectedItemColor: AppColors.textMuted,
         showUnselectedLabels: true,
         type: BottomNavigationBarType.fixed,
-        elevation: 8,
+        elevation: 0,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.inputBg,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.inputBorder, width: 1.5),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.inputBorder, width: 1.2),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.inputBorder, width: 1.5),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.inputBorder, width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.coral, width: 1.5),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.coral, width: 1.2),
         ),
-        hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
-        labelStyle: const TextStyle(color: AppColors.textMuted),
+        hintStyle: const TextStyle(color: AppColors.textSubtle, fontSize: 14),
+        labelStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.buttonDarkText,
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size.fromHeight(52),
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.inputBg,
+          backgroundColor: AppColors.surface,
           foregroundColor: AppColors.text,
-          minimumSize: const Size.fromHeight(48),
-          side: const BorderSide(color: AppColors.cardBorder, width: 1.5),
+          minimumSize: const Size.fromHeight(52),
+          elevation: 0,
+          side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
+            letterSpacing: -0.2,
           ),
         ),
       ),
