@@ -64,7 +64,9 @@ class CrewModel {
       role: json['role']?.toString() ?? 'MEMBER',
       memberCount: json['memberCount'] is int
           ? json['memberCount'] as int
-          : (parsedMembers.isNotEmpty ? parsedMembers.length : 1),
+          : (json['membersCount'] is int
+              ? json['membersCount'] as int
+              : (parsedMembers.isNotEmpty ? parsedMembers.length : 1)),
       todayChallengeCount: json['todayChallengeCount'] is int
           ? json['todayChallengeCount'] as int
           : 0,

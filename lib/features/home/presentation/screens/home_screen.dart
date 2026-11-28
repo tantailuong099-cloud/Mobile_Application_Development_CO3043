@@ -29,11 +29,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Rotate Invite Code?', style: TextStyle(color: AppTheme.textPrimary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Rotate Invite Code?', style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w700)),
         content: Text(
           'Existing invite codes for "$crewName" will stop working immediately. A new code will be generated.',
-          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 14, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -41,7 +41,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.coralColor),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.coralColor,
+              minimumSize: const Size(100, 42),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
             onPressed: () async {
               Navigator.pop(ctx);
               final newCode = await ref.read(crewProvider.notifier).rotateInviteCode(groupId);
@@ -54,7 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 );
               }
             },
-            child: const Text('Rotate', style: TextStyle(color: Colors.white)),
+            child: const Text('Rotate Code', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -89,7 +93,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       children: [
         Center(
           child: Container(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
               color: AppTheme.cardColor,
               shape: BoxShape.circle,
@@ -97,24 +101,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             child: const Icon(
               Icons.group_outlined,
-              size: 64,
-              color: AppTheme.textSecondary,
+              size: 56,
+              color: AppTheme.primaryColor,
             ),
           ),
         ),
         const SizedBox(height: 24),
         const Text(
-          'No Crews Yet',
+          'Your Daily Circles',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 24,
+            fontSize: 22,
             fontWeight: FontWeight.w800,
             color: AppTheme.textPrimary,
+            letterSpacing: -0.4,
           ),
         ),
         const SizedBox(height: 8),
         const Text(
-          'Daily Crew works best with your close circle of friends. Create a new crew or join one with an invite code!',
+          'Daily Crew is built for sharing authentic moments with your close friends. Create a new circle or join using an invite code!',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14,
@@ -140,134 +145,195 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _buildCrewsList(CrewState crewState, String? currentUserId) {
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       itemCount: crewState.crews.length,
       itemBuilder: (context, index) {
         final crew = crewState.crews[index];
         final isSelected = crewState.selectedCrew?.id == crew.id;
         final isOwner = crew.ownerId == currentUserId;
 
-        return Card(
-          margin: const EdgeInsets.only(bottom: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(
-              color: isSelected ? AppTheme.primaryColor : AppTheme.borderColor,
+        return Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          decoration: BoxDecoration(
+            color: AppTheme.cardColor,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? AppTheme.primaryColor.withOpacity(0.8) : AppTheme.borderColor,
               width: isSelected ? 1.5 : 1,
             ),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () {
-              ref.read(crewProvider.notifier).selectCrew(crew);
-              context.push('/crews/${crew.id}');
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceColor,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.groups_rounded,
-                          color: AppTheme.primaryColor,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              crew.name,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${crew.membersCount}/${crew.maxMembers} members',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (isOwner)
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                ref.read(crewProvider.notifier).selectCrew(crew);
+                context.push('/crews/${crew.id}');
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        // Crew Avatar
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          width: 48,
+                          height: 48,
                           decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(8),
+                            color: isSelected
+                                ? AppTheme.primaryColor.withOpacity(0.18)
+                                : AppColors.surfaceHighlight,
+                            borderRadius: BorderRadius.circular(15),
                           ),
-                          child: const Text(
-                            'OWNER',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.primaryColor,
+                          child: Center(
+                            child: Icon(
+                              Icons.groups_rounded,
+                              color: isSelected ? AppTheme.primaryColor : AppTheme.textPrimary,
+                              size: 24,
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const Divider(color: AppTheme.borderColor, height: 1),
-                  const SizedBox(height: 12),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      crew.name,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.textPrimary,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isOwner) ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.primaryColor.withOpacity(0.18),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text(
+                                        'OWNER',
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTheme.primaryColor,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppTheme.successColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${crew.membersCount}/${crew.maxMembers} members active',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppTheme.textSecondary,
+                          size: 22,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Divider(color: AppTheme.borderColor, height: 1),
+                    const SizedBox(height: 12),
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.vpn_key_outlined, size: 16, color: AppTheme.textSecondary),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Code: ${crew.inviteCode ?? '••••••••'}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.textSecondary,
+                    // Bottom info bar (Invite code pill)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Tap to copy pill
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () {
+                            if (crew.inviteCode != null) {
+                              Clipboard.setData(ClipboardData(text: crew.inviteCode!));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Invite code copied to clipboard!'),
+                                  duration: Duration(seconds: 1),
+                                ),
+                              );
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: AppTheme.surfaceColor,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppTheme.borderColor),
                             ),
-                          ),
-                          if (crew.inviteCode != null)
-                            IconButton(
-                              icon: const Icon(Icons.copy_rounded, size: 16, color: AppTheme.primaryColor),
-                              padding: const EdgeInsets.all(4),
-                              constraints: const BoxConstraints(),
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(text: crew.inviteCode!));
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Invite code copied!')),
-                                );
-                              },
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.vpn_key_outlined, size: 14, color: AppTheme.textSecondary),
+                                const SizedBox(width: 6),
+                                Text(
+                                  crew.inviteCode ?? '••••••••',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textPrimary,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(Icons.copy_rounded, size: 12, color: AppTheme.primaryColor),
+                              ],
                             ),
-                        ],
-                      ),
-                      if (isOwner)
-                        TextButton.icon(
-                          onPressed: () => _showRotateConfirm(crew.id, crew.name),
-                          icon: const Icon(Icons.refresh_rounded, size: 14, color: AppTheme.coralColor),
-                          label: const Text(
-                            'Rotate Code',
-                            style: TextStyle(fontSize: 12, color: AppTheme.coralColor),
                           ),
                         ),
-                    ],
-                  ),
-                ],
+
+                        if (isOwner)
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => _showRotateConfirm(crew.id, crew.name),
+                            icon: const Icon(Icons.refresh_rounded, size: 13, color: AppTheme.coralColor),
+                            label: const Text(
+                              'Rotate',
+                              style: TextStyle(fontSize: 12, color: AppTheme.coralColor, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -40,23 +40,26 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('New Challenge Prompt', style: TextStyle(color: AppTheme.textPrimary)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text(
+          'New Challenge Prompt',
+          style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 18),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Set a prompt for today\'s crew photos (e.g. "Your desk right now", "Morning drink"):',
-              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+              'Set today\'s prompt for your crew photos (e.g. "Your desk right now", "Morning drink"):',
+              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.4),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             TextField(
               controller: controller,
               autofocus: true,
               maxLines: 2,
               decoration: const InputDecoration(
-                hintText: 'Enter challenge prompt...',
+                hintText: 'Enter prompt here...',
               ),
             ),
           ],
@@ -67,6 +70,10 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
             child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(110, 44),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
             onPressed: () async {
               final prompt = controller.text.trim();
               if (prompt.isEmpty) return;
@@ -82,7 +89,7 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                 );
               }
             },
-            child: const Text('Create'),
+            child: const Text('Create Prompt'),
           ),
         ],
       ),
@@ -98,38 +105,50 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
 
     final crew = crewState.crews.firstWhere(
       (c) => c.id == widget.groupId,
-      orElse: () => crewState.selectedCrew ?? CrewModel(id: widget.groupId, name: 'Crew', role: 'MEMBER', memberCount: 1, maxMembers: 5, ownerId: ''),
+      orElse: () => crewState.selectedCrew != null && crewState.selectedCrew!.id == widget.groupId
+          ? crewState.selectedCrew!
+          : CrewModel(
+              id: widget.groupId,
+              name: 'Crew',
+              membersCount: 1,
+              maxMembers: 50,
+              isMember: true,
+            ),
     );
 
-    final todayChallenges = challengeState.todayChallenges;
-    final activeChallenge = challengeState.selectedChallenge ?? (todayChallenges.isNotEmpty ? todayChallenges.first : null);
-
-    // Filter posts for this active challenge
-    final posts = activeChallenge != null
-        ? timelineState.posts.where((p) => p.challengeId == activeChallenge.id).toList()
-        : timelineState.posts;
-
-    final userAlreadyPosted = currentUser != null && posts.any((p) => p.userId == currentUser.id);
+    final activeChallenge = challengeState.activeChallenge;
+    final posts = timelineState.posts;
+    final userAlreadyPosted = currentUser != null && posts.any((p) => p.author.id == currentUser.id);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        title: Text(crew.name),
+        backgroundColor: AppTheme.backgroundColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          crew.name,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_task_rounded, color: AppTheme.primaryColor),
-            tooltip: 'New Challenge',
-            onPressed: () => _showCreateChallengeDialog(context),
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh Frame',
+            onPressed: _loadData,
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Manage Crew',
+            tooltip: 'Crew Settings',
             onPressed: () => context.push('/crews/${crew.id}/settings'),
           ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loadData,
-          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: RefreshIndicator(
@@ -138,67 +157,25 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
         onRefresh: () async => _loadData(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Crew Info Banner
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppTheme.cardColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderColor),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.groups_rounded, color: AppTheme.primaryColor, size: 24),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            crew.name,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${crew.membersCount}/${crew.maxMembers} members • Private circle',
-                            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.settings_outlined, color: AppTheme.primaryColor),
-                      tooltip: 'Crew Settings',
-                      onPressed: () => context.push('/crews/${crew.id}/settings'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Active Challenge Header
+              // Active Challenge Hero Card
               if (activeChallenge != null) ...[
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: AppTheme.surfaceColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.primaryColor.withOpacity(0.3)),
+                    color: AppTheme.cardColor,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: AppTheme.primaryColor.withOpacity(0.35)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryColor.withOpacity(0.06),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,101 +184,150 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(6),
+                              color: AppTheme.primaryColor.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text(
-                              'DAILY FRAME',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.primaryColor,
-                                letterSpacing: 0.5,
-                              ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.flash_on_rounded, size: 12, color: AppTheme.primaryColor),
+                                SizedBox(width: 4),
+                                Text(
+                                  'TODAY\'S PROMPT',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.primaryColor,
+                                    letterSpacing: 0.6,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          Text(
-                            '${posts.length}/${crew.membersCount} submitted',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.textSecondary,
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.surfaceColor,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              '${posts.length}/${crew.membersCount} submitted',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textSecondary,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Text(
                         activeChallenge.prompt,
                         style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
                           color: AppTheme.textPrimary,
+                          letterSpacing: -0.3,
+                          height: 1.3,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
               ] else ...[
+                // Empty Challenge State
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
                     color: AppTheme.cardColor,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(22),
                     border: Border.all(color: AppTheme.borderColor),
                   ),
                   child: Column(
                     children: [
-                      const Icon(Icons.wb_incandescent_outlined, size: 40, color: AppTheme.primaryColor),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.wb_incandescent_outlined, size: 32, color: AppTheme.primaryColor),
+                      ),
                       const SizedBox(height: 12),
                       const Text(
-                        'No Active Challenge Yet',
+                        'No Prompt For Today Yet',
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Create a challenge prompt for your crew to snap today!',
+                        'Start the conversation! Set a challenge prompt for your crew to snap today.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                        style: TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.4),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                       ElevatedButton.icon(
                         icon: const Icon(Icons.add_rounded),
-                        label: const Text('Create New Challenge'),
+                        label: const Text('Create Prompt'),
                         onPressed: () => _showCreateChallengeDialog(context),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
               ],
+
+              // Section header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Daily Moments',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  if (activeChallenge != null)
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () => _showCreateChallengeDialog(context),
+                      icon: const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppTheme.primaryColor),
+                      label: const Text(
+                        'New Prompt',
+                        style: TextStyle(fontSize: 12, color: AppTheme.primaryColor, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
 
               // Daily Frame Grid
               _buildDailyFrameGrid(posts, crew.membersCount, crew, activeChallenge),
               const SizedBox(height: 24),
 
-              // Bottom Action Button
+              // Bottom Sticky Action Button
               if (activeChallenge != null)
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     backgroundColor: userAlreadyPosted ? AppTheme.surfaceColor : AppTheme.primaryColor,
-                    foregroundColor: userAlreadyPosted ? AppTheme.textPrimary : Colors.black,
+                    foregroundColor: userAlreadyPosted ? AppTheme.textPrimary : AppColors.buttonDarkText,
+                    side: userAlreadyPosted ? const BorderSide(color: AppTheme.borderColor) : null,
                   ),
                   icon: Icon(userAlreadyPosted ? Icons.cached_rounded : Icons.camera_alt_rounded),
-                  label: Text(userAlreadyPosted ? 'Replace Your Photo' : 'Add Your Photo'),
+                  label: Text(userAlreadyPosted ? 'Retake Today\'s Snap' : 'Take Today\'s Snap'),
                   onPressed: () {
                     context.push('/camera?groupId=${crew.id}&challengeId=${activeChallenge.id}&isReplace=$userAlreadyPosted');
                   },
-                )
-              else
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.add_task_rounded),
-                  label: const Text('Create Challenge to Start Snapping'),
-                  onPressed: () => _showCreateChallengeDialog(context),
                 ),
             ],
           ),
@@ -316,7 +342,6 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
     CrewModel crew,
     DailyChallengeModel? activeChallenge,
   ) {
-    // Generate grid items: posts first, then waiting placeholders up to total members (or minimum 2)
     final gridCount = totalMembers > posts.length ? totalMembers : posts.length;
 
     return GridView.builder(
@@ -327,7 +352,7 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        childAspectRatio: 0.82,
+        childAspectRatio: 0.76, // BeReal-like vertical photo card ratio
       ),
       itemBuilder: (context, index) {
         if (index < posts.length) {
@@ -344,14 +369,14 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
     final imageUrl = ApiConfig.resolveImageUrl(post.imagePath);
 
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       onTap: () {
         context.push('/submission/${post.id}', extra: post);
       },
       child: Container(
         decoration: BoxDecoration(
           color: AppTheme.cardColor,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppTheme.borderColor),
         ),
         clipBehavior: Clip.antiAlias,
@@ -365,7 +390,7 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
               errorBuilder: (_, __, ___) => Container(
                 color: AppTheme.surfaceColor,
                 child: const Center(
-                  child: Icon(Icons.broken_image_rounded, color: AppTheme.textSecondary, size: 36),
+                  child: Icon(Icons.broken_image_rounded, color: AppTheme.textSecondary, size: 32),
                 ),
               ),
               loadingBuilder: (context, child, loadingProgress) {
@@ -379,56 +404,12 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
               },
             ),
 
-            // Bottom gradient
+            // Top right reaction pill
             Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.transparent, Colors.black87],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      post.authorName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    if (post.caption != null && post.caption!.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        post.caption!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.white70,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-
-            // Top right heart reaction
-            Positioned(
-              top: 8,
-              right: 8,
+              top: 10,
+              right: 10,
               child: InkWell(
+                borderRadius: BorderRadius.circular(20),
                 onTap: () {
                   ref.read(timelineProvider.notifier).toggleReaction(
                         groupId: widget.groupId,
@@ -437,10 +418,11 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                       );
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    color: Colors.black54,
+                    color: Colors.black.withOpacity(0.65),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white.withOpacity(0.15)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -462,6 +444,55 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                 ),
               ),
             ),
+
+            // Bottom gradient scrim & metadata
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(10, 20, 10, 10),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.85),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      post.authorName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    if (post.caption != null && post.caption!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        post.caption!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -472,11 +503,8 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppTheme.borderColor,
-          style: BorderStyle.solid,
-        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.borderColor),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -497,9 +525,9 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
           const Text(
             'Waiting...',
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textSecondary,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 4),

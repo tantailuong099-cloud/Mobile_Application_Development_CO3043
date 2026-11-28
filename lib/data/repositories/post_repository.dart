@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/utils/image_compressor.dart';
 import '../models/post_model.dart';
 
 class UploadIntentResult {
@@ -137,15 +138,27 @@ class PostRepository {
     String? caption,
     bool replace = false,
   }) async {
-    MultipartFile multipartFile;
+    Uint8List rawBytes;
+    String finalName = fileName ?? 'photo.jpg';
+
     if (bytes != null) {
-      multipartFile = MultipartFile.fromBytes(bytes, filename: fileName ?? 'photo.jpg');
+      rawBytes = bytes;
     } else if (file != null) {
-      final name = fileName ?? file.path.split(RegExp(r'[\\/]')).last;
-      multipartFile = await MultipartFile.fromFile(file.path, filename: name);
+      rawBytes = await file.readAsBytes();
+      finalName = fileName ?? file.path.split(RegExp(r'[\\/]')).last;
     } else {
       throw Exception('No image data provided');
     }
+
+    // Nén ảnh trước khi gửi lên server
+    final compressedBytes = await ImageCompressor.compress(rawBytes);
+
+    final multipartFile = MultipartFile.fromBytes(
+      compressedBytes,
+      filename: finalName.endsWith('.jpg') || finalName.endsWith('.jpeg')
+          ? finalName
+          : '$finalName.jpg',
+    );
 
     final formData = FormData.fromMap({
       'file': multipartFile,

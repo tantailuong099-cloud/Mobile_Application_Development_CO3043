@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../../core/utils/image_compressor.dart';
 import '../../../app/theme/app_theme.dart';
 
 class CameraScreen extends StatefulWidget {
@@ -155,15 +156,18 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       try {
         final XFile photo = await _controller!.takePicture();
         if (mounted) {
-          final bytes = await photo.readAsBytes();
-          context.push(
-            '/preview?groupId=${widget.groupId}&challengeId=${widget.challengeId}&isReplace=${widget.isReplace}',
-            extra: {
-              'bytes': bytes,
-              'name': photo.name,
-              'path': photo.path,
-            },
-          );
+          final rawBytes = await photo.readAsBytes();
+          final bytes = await ImageCompressor.compress(rawBytes);
+          if (mounted) {
+            context.push(
+              '/preview?groupId=${widget.groupId}&challengeId=${widget.challengeId}&isReplace=${widget.isReplace}',
+              extra: {
+                'bytes': bytes,
+                'name': photo.name,
+                'path': photo.path,
+              },
+            );
+          }
         }
       } catch (e) {
         if (mounted) {
@@ -196,15 +200,18 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       );
 
       if (pickedFile != null && mounted) {
-        final bytes = await pickedFile.readAsBytes();
-        context.push(
-          '/preview?groupId=${widget.groupId}&challengeId=${widget.challengeId}&isReplace=${widget.isReplace}',
-          extra: {
-            'bytes': bytes,
-            'name': pickedFile.name,
-            'path': pickedFile.path,
-          },
-        );
+        final rawBytes = await pickedFile.readAsBytes();
+        final bytes = await ImageCompressor.compress(rawBytes);
+        if (mounted) {
+          context.push(
+            '/preview?groupId=${widget.groupId}&challengeId=${widget.challengeId}&isReplace=${widget.isReplace}',
+            extra: {
+              'bytes': bytes,
+              'name': pickedFile.name,
+              'path': pickedFile.path,
+            },
+          );
+        }
       }
     } catch (e) {
       if (mounted) {

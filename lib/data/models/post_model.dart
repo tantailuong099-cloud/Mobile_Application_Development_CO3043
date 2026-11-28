@@ -1,3 +1,5 @@
+import '../../core/config/api_config.dart';
+
 class PostAuthor {
   final String id;
   final String displayName;
@@ -77,7 +79,7 @@ class PostModel {
       challengeDate: json['challengeDate']?.toString(),
       challengePrompt: json['challengePrompt']?.toString(),
       caption: json['caption']?.toString(),
-      imageUrl: json['imageUrl']?.toString() ?? '',
+      imageUrl: ApiConfig.resolveImageUrl(json['imageUrl']?.toString() ?? ''),
       reactionCount:
           json['reactionCount'] is int ? json['reactionCount'] as int : 0,
       hasReacted: json['hasReacted'] == true,
