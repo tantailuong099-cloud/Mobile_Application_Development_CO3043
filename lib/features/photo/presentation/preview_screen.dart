@@ -117,6 +117,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          tooltip: 'Navigate up',
           onPressed: () => context.pop(),
         ),
         title: Text(
@@ -155,7 +156,16 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              // Image size & normalization guidance (Report Table 13 S08)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  'Normalized JPEG (${(widget.bytes.length / 1024).toStringAsFixed(0)} KB • max 300 KB, 1280 px)',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                ),
+              ),
+              const SizedBox(height: 14),
 
               if (_errorMessage != null) ...[
                 Container(
@@ -186,33 +196,39 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
                 controller: _captionController,
                 maxLength: 120,
                 style: const TextStyle(color: AppTheme.textPrimary, fontSize: 15),
-                decoration: InputDecoration(
-                  hintText: 'Add a thought or caption... (optional)',
-                  prefixIcon: const Icon(Icons.edit_note_rounded, color: AppTheme.textSecondary),
-                  counterStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+                decoration: const InputDecoration(
+                  labelText: 'Caption (optional)',
+                  hintText: 'Add a thought or caption...',
+                  helperText: 'Up to 120 characters',
+                  prefixIcon: Icon(Icons.edit_note_rounded, color: AppTheme.textSecondary),
+                  counterStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                 ),
               ),
               const SizedBox(height: 20),
 
-              // Primary Action Button
+              // Primary Action Button (indeterminate progress, no fabricated % per Report 6.9)
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 onPressed: _isSubmitting ? null : () => _submit(replace: widget.isReplaceInitial),
                 icon: _isSubmitting
-                    ? const SizedBox.shrink()
-                    : const Icon(Icons.send_rounded, size: 20),
-                label: _isSubmitting
                     ? const SizedBox(
-                        height: 20,
-                        width: 20,
+                        height: 18,
+                        width: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.black,
+                          color: AppColors.buttonDarkText,
                         ),
                       )
-                    : Text(widget.isReplaceInitial ? 'Replace Snap' : 'Share with Circle'),
+                    : Icon(_errorMessage != null ? Icons.refresh_rounded : Icons.send_rounded, size: 20),
+                label: Text(
+                  _isSubmitting
+                      ? 'Uploading photo...'
+                      : (_errorMessage != null
+                          ? 'Retry Upload'
+                          : (widget.isReplaceInitial ? 'Replace Snap' : 'Share with Circle')),
+                ),
               ),
             ],
           ),

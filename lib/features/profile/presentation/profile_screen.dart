@@ -9,43 +9,53 @@ class ProfileScreen extends ConsumerWidget {
 
   void _showEditNameDialog(BuildContext context, WidgetRef ref, String currentName) {
     final controller = TextEditingController(text: currentName);
+    String? errorText;
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Update Display Name', style: TextStyle(color: AppTheme.textPrimary)),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'Enter new display name',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.cardColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Update Display Name', style: TextStyle(color: AppTheme.textPrimary)),
+          content: TextField(
+            controller: controller,
+            maxLength: 40,
+            decoration: InputDecoration(
+              hintText: 'Enter new display name (1–40 chars)',
+              errorText: errorText,
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final newName = controller.text.trim();
-              if (newName.isNotEmpty) {
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final newName = controller.text.trim();
+                if (newName.isEmpty) {
+                  setDialogState(() => errorText = 'Display name is required');
+                  return;
+                }
+                if (newName.length > 40) {
+                  setDialogState(() => errorText = 'Must be 40 characters or fewer');
+                  return;
+                }
                 Navigator.pop(ctx);
                 final success = await ref.read(authProvider.notifier).updateDisplayName(newName);
                 if (success && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Display name updated!'),
-                      backgroundColor: AppTheme.successColor,
                     ),
                   );
                 }
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -67,7 +77,11 @@ class ProfileScreen extends ConsumerWidget {
             child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.coralColor),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.coralColor,
+              foregroundColor: AppColors.buttonDarkText,
+              minimumSize: const Size(100, 48),
+            ),
             onPressed: () async {
               Navigator.pop(ctx);
               await ref.read(authProvider.notifier).logout();
@@ -75,7 +89,7 @@ class ProfileScreen extends ConsumerWidget {
                 context.go('/welcome');
               }
             },
-            child: const Text('Sign Out', style: TextStyle(color: Colors.white)),
+            child: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -124,6 +138,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     IconButton(
                       icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.primaryColor),
+                      tooltip: 'Edit display name',
                       onPressed: () => _showEditNameDialog(context, ref, user?.displayName ?? ''),
                     ),
                   ],
@@ -155,12 +170,15 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     const Icon(Icons.security_rounded, color: AppTheme.primaryColor, size: 20),
                     const SizedBox(width: 10),
-                    const Text(
-                      'Privacy & Circle Policy',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary,
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'Privacy & Circle Policy',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
                     ),
                   ],

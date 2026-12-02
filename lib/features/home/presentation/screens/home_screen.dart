@@ -43,7 +43,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.coralColor,
-              minimumSize: const Size(100, 42),
+              foregroundColor: AppColors.buttonDarkText,
+              minimumSize: const Size(110, 48),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () async {
@@ -53,12 +54,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('New invite code: $newCode'),
-                    backgroundColor: AppTheme.successColor,
                   ),
                 );
               }
             },
-            child: const Text('Rotate Code', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            child: const Text('Rotate Code', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -225,12 +225,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: const Text(
-                                        'OWNER',
+                                        'Owner',
                                         style: TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w800,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
                                           color: AppTheme.primaryColor,
-                                          letterSpacing: 0.5,
                                         ),
                                       ),
                                     ),
@@ -321,12 +320,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         if (isOwner)
                           TextButton.icon(
                             style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              minimumSize: const Size(48, 48),
                             ),
                             onPressed: () => _showRotateConfirm(crew.id, crew.name),
-                            icon: const Icon(Icons.refresh_rounded, size: 13, color: AppTheme.coralColor),
+                            icon: const Icon(Icons.refresh_rounded, size: 14, color: AppTheme.coralColor),
                             label: const Text(
                               'Rotate',
                               style: TextStyle(fontSize: 12, color: AppTheme.coralColor, fontWeight: FontWeight.w600),

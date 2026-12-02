@@ -71,6 +71,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          tooltip: 'Navigate up',
           onPressed: () => context.go('/welcome'),
         ),
       ),
@@ -82,12 +83,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  _isSignUp ? 'Create Account' : 'Welcome Back',
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.textPrimary,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    _isSignUp ? 'Create Account' : 'Welcome Back',
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -145,14 +149,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _displayNameController,
+                    autofillHints: const [AutofillHints.name],
                     decoration: const InputDecoration(
+                      labelText: 'Display name',
                       hintText: 'e.g. Alex, Linh',
+                      helperText: '1–40 characters, shown on your posts',
                       prefixIcon: Icon(Icons.person_outline_rounded),
                     ),
                     validator: (val) {
                       if (!_isSignUp) return null;
-                      if (val == null || val.trim().isEmpty) {
+                      final trimmed = val?.trim() ?? '';
+                      if (trimmed.isEmpty) {
                         return 'Display name is required';
+                      }
+                      if (trimmed.length > 40) {
+                        return 'Display name must be 40 characters or fewer';
                       }
                       return null;
                     },
@@ -172,7 +183,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
                   decoration: const InputDecoration(
+                    labelText: 'Email',
                     hintText: 'you@example.com',
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
@@ -200,10 +213,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
+                  autofillHints: _isSignUp ? const [AutofillHints.newPassword] : const [AutofillHints.password],
                   decoration: InputDecoration(
+                    labelText: 'Password',
                     hintText: 'Minimum 8 characters',
+                    helperText: _isSignUp ? 'Use at least 8 characters' : null,
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
+                      tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_off_outlined
@@ -231,13 +248,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ElevatedButton(
                   onPressed: isLoading ? null : _submit,
                   child: isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.black,
-                          ),
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.buttonDarkText,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(_isSignUp ? 'Creating account...' : 'Signing in...'),
+                          ],
                         )
                       : Text(_isSignUp ? 'Create Account' : 'Sign In'),
                 ),

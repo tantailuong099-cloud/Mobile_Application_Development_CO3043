@@ -13,6 +13,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Daily Crew'), findsOneWidget);
-    expect(find.text('Welcome to Daily Crew'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+    expect(find.text('I already have an account'), findsOneWidget);
   });
 }

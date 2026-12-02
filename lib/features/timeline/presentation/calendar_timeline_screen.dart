@@ -56,63 +56,29 @@ class _CalendarTimelineScreenState extends ConsumerState<CalendarTimelineScreen>
       backgroundColor: AppTheme.backgroundColor,
       body: Column(
         children: [
-          // View Switcher Bar
+          // View Switcher Bar (Material 3 SegmentedButton with checkmark + label)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => _viewMode = 0),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: _viewMode == 0 ? AppTheme.primaryColor : AppTheme.cardColor,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _viewMode == 0 ? AppTheme.primaryColor : AppTheme.borderColor,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          'Feed',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: _viewMode == 0 ? Colors.black : AppTheme.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment<int>(
+                    value: 0,
+                    label: Text('Feed'),
+                    icon: Icon(Icons.photo_library_outlined),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: InkWell(
-                    onTap: () => setState(() => _viewMode = 1),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: _viewMode == 1 ? AppTheme.primaryColor : AppTheme.cardColor,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _viewMode == 1 ? AppTheme.primaryColor : AppTheme.borderColor,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          'Calendar',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: _viewMode == 1 ? Colors.black : AppTheme.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
+                  ButtonSegment<int>(
+                    value: 1,
+                    label: Text('Calendar'),
+                    icon: Icon(Icons.calendar_month_outlined),
                   ),
-                ),
-              ],
+                ],
+                selected: {_viewMode},
+                onSelectionChanged: (selected) {
+                  setState(() => _viewMode = selected.first);
+                },
+              ),
             ),
           ),
 
@@ -129,7 +95,41 @@ class _CalendarTimelineScreenState extends ConsumerState<CalendarTimelineScreen>
 
   Widget _buildFeedView(TimelineState timelineState, String groupId) {
     if (timelineState.isLoading && timelineState.posts.isEmpty) {
-      return const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor));
+      return ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        itemCount: 2,
+        itemBuilder: (context, _) => _buildFeedSkeleton(),
+      );
+    }
+
+    if (timelineState.errorMessage != null && timelineState.posts.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(28),
+        children: [
+          const SizedBox(height: 48),
+          const Center(
+            child: Icon(Icons.cloud_off_rounded, size: 56, color: AppTheme.coralColor),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Could Not Load Feed',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            timelineState.errorMessage!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppTheme.textSecondary, height: 1.4),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Retry'),
+            onPressed: () => ref.read(timelineProvider.notifier).loadTimeline(groupId, refresh: true),
+          ),
+        ],
+      );
     }
 
     if (timelineState.posts.isEmpty) {
@@ -252,44 +252,53 @@ class _CalendarTimelineScreenState extends ConsumerState<CalendarTimelineScreen>
                           style: TextStyle(color: AppTheme.textSecondary, fontSize: 13, fontStyle: FontStyle.italic),
                         ),
                 ),
-                InkWell(
-                  onTap: () {
-                    ref.read(timelineProvider.notifier).toggleReaction(
-                          groupId: groupId,
-                          postId: post.id,
-                          currentReaction: post.hasReacted,
-                        );
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: post.hasReacted ? AppTheme.coralColor.withOpacity(0.15) : AppTheme.surfaceColor,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: post.hasReacted ? AppTheme.coralColor : AppTheme.borderColor,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          post.hasReacted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                          size: 16,
-                          color: post.hasReacted ? AppTheme.coralColor : AppTheme.textSecondary,
-                        ),
-                        if (post.reactionCount > 0) ...[
-                          const SizedBox(width: 4),
-                          Text(
-                            '${post.reactionCount}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: post.hasReacted ? AppTheme.coralColor : AppTheme.textPrimary,
+                Semantics(
+                  button: true,
+                  label: '${post.hasReacted ? 'Remove heart' : 'Add heart'}, ${post.reactionCount} reactions',
+                  child: InkWell(
+                    onTap: () {
+                      ref.read(timelineProvider.notifier).toggleReaction(
+                            groupId: groupId,
+                            postId: post.id,
+                            currentReaction: post.hasReacted,
+                          );
+                    },
+                    borderRadius: BorderRadius.circular(24),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: post.hasReacted ? AppTheme.coralColor.withOpacity(0.15) : AppTheme.surfaceColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: post.hasReacted ? AppTheme.coralColor : AppTheme.borderColor,
                             ),
                           ),
-                        ],
-                      ],
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                post.hasReacted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                size: 18,
+                                color: post.hasReacted ? AppTheme.coralColor : AppTheme.textSecondary,
+                              ),
+                              if (post.reactionCount > 0) ...[
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${post.reactionCount}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: post.hasReacted ? AppTheme.coralColor : AppTheme.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -323,6 +332,7 @@ class _CalendarTimelineScreenState extends ConsumerState<CalendarTimelineScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
+                tooltip: 'Previous month',
                 icon: const Icon(Icons.chevron_left_rounded, color: AppTheme.textPrimary),
                 onPressed: () {
                   setState(() {
@@ -332,15 +342,19 @@ class _CalendarTimelineScreenState extends ConsumerState<CalendarTimelineScreen>
                   ref.read(challengeProvider.notifier).loadCalendar(groupId, mStr);
                 },
               ),
-              Text(
-                '$monthName $year',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.textPrimary,
+              Semantics(
+                header: true,
+                child: Text(
+                  '$monthName $year',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary,
+                  ),
                 ),
               ),
               IconButton(
+                tooltip: 'Next month',
                 icon: const Icon(Icons.chevron_right_rounded, color: AppTheme.textPrimary),
                 onPressed: () {
                   setState(() {
@@ -393,50 +407,155 @@ class _CalendarTimelineScreenState extends ConsumerState<CalendarTimelineScreen>
               }
 
               final dateStr = '$year-${month.toString().padLeft(2, '0')}-${dayNumber.toString().padLeft(2, '0')}';
-              final hasChallenge = activeDates.contains(dateStr);
-              final isToday = dateStr == DateTime.now().toIso8601String().split('T').first;
+              final todayUtcStr = DateTime.now().toUtc().toIso8601String().split('T').first;
+              final isFuture = dateStr.compareTo(todayUtcStr) > 0;
+              final hasChallenge = !isFuture && activeDates.contains(dateStr);
+              final isToday = dateStr == todayUtcStr;
 
-              return InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () {
-                  context.push('/timeline/day?groupId=$groupId&date=$dateStr');
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isToday ? AppTheme.primaryColor.withOpacity(0.15) : AppTheme.cardColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isToday ? AppTheme.primaryColor : AppTheme.borderColor,
-                      width: isToday ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '$dayNumber',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
-                          color: isToday ? AppTheme.primaryColor : AppTheme.textPrimary,
+              return Semantics(
+                button: !isFuture,
+                enabled: !isFuture,
+                label: isFuture ? '$dateStr future date unavailable' : 'View challenges for $dateStr',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: isFuture
+                      ? null
+                      : () {
+                          context.push('/timeline/day?groupId=$groupId&date=$dateStr');
+                        },
+                  child: Opacity(
+                    opacity: isFuture ? 0.35 : 1.0,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isToday ? AppTheme.primaryColor.withOpacity(0.15) : AppTheme.cardColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isToday ? AppTheme.primaryColor : AppTheme.borderColor,
+                          width: isToday ? 1.5 : 1,
                         ),
                       ),
-                      if (hasChallenge) ...[
-                        const SizedBox(height: 3),
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppTheme.primaryColor,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '$dayNumber',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                                  color: isToday ? AppTheme.primaryColor : AppTheme.textPrimary,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    ],
+                          if (hasChallenge) ...[
+                            const SizedBox(height: 3),
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               );
             },
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Dot marks dates with a daily prompt',
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeedSkeleton() {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppTheme.borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.surfaceColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 120,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceColor,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: 80,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceColor,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          AspectRatio(
+            aspectRatio: 1,
+            child: Container(color: AppTheme.surfaceColor),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Container(
+              height: 16,
+              width: 180,
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceColor,
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
           ),
         ],
       ),

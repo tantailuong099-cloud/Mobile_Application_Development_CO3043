@@ -85,7 +85,11 @@ class _CrewSettingsScreenState extends ConsumerState<CrewSettingsScreen> {
             child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.coralColor),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.coralColor,
+              foregroundColor: AppColors.buttonDarkText,
+              minimumSize: const Size(100, 48),
+            ),
             onPressed: () async {
               Navigator.pop(ctx);
               final newCode = await ref.read(crewProvider.notifier).rotateInviteCode(widget.groupId);
@@ -94,12 +98,11 @@ class _CrewSettingsScreenState extends ConsumerState<CrewSettingsScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('New invite code: $newCode'),
-                    backgroundColor: AppTheme.successColor,
                   ),
                 );
               }
             },
-            child: const Text('Rotate', style: TextStyle(color: Colors.white)),
+            child: const Text('Rotate', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -123,7 +126,11 @@ class _CrewSettingsScreenState extends ConsumerState<CrewSettingsScreen> {
             child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.coralColor),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.coralColor,
+              foregroundColor: AppColors.buttonDarkText,
+              minimumSize: const Size(100, 48),
+            ),
             onPressed: () async {
               Navigator.pop(ctx);
               final success = await ref.read(crewProvider.notifier).removeMember(widget.groupId, memberUserId);
@@ -131,12 +138,11 @@ class _CrewSettingsScreenState extends ConsumerState<CrewSettingsScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('$memberName has been removed.'),
-                    backgroundColor: AppTheme.successColor,
                   ),
                 );
               }
             },
-            child: const Text('Remove', style: TextStyle(color: Colors.white)),
+            child: const Text('Remove', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),

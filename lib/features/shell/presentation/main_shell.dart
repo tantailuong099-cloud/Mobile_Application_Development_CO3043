@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../home/presentation/widgets/create_crew_sheet.dart';
 import '../../home/presentation/widgets/join_crew_sheet.dart';
+import '../../home/providers/crew_provider.dart';
 
 class MainShell extends ConsumerWidget {
   final Widget child;
@@ -21,10 +22,10 @@ class MainShell extends ConsumerWidget {
         context.go('/home');
         break;
       case 1:
-        context.go('/challenges');
+        context.go('/timeline');
         break;
       case 2:
-        context.go('/timeline');
+        context.go('/crews');
         break;
       case 3:
         context.go('/profile');
@@ -58,13 +59,16 @@ class MainShell extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'Manage Circles',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.textPrimary,
-                letterSpacing: -0.3,
+            Semantics(
+              header: true,
+              child: const Text(
+                'Manage Circles',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                  letterSpacing: -0.3,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -155,6 +159,8 @@ class MainShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final selectedCrew = ref.watch(crewProvider.select((s) => s.selectedCrew));
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
@@ -181,36 +187,59 @@ class MainShell extends ConsumerWidget {
                 letterSpacing: -0.4,
               ),
             ),
+            if (selectedCrew != null) ...[
+              const SizedBox(width: 10),
+              Flexible(
+                child: Semantics(
+                  button: true,
+                  label: 'Selected crew ${selectedCrew.name}. Tap to switch crew.',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => context.go('/crews'),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.cardColor,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.borderColor),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.groups_rounded, size: 16, color: AppTheme.primaryColor),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              selectedCrew.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(
-              color: AppTheme.cardColor,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.borderColor),
-            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
             child: IconButton(
-              iconSize: 20,
-              padding: const EdgeInsets.all(8),
-              constraints: const BoxConstraints(),
-              icon: const Icon(Icons.notifications_none_rounded, color: AppTheme.textPrimary),
-              tooltip: 'Notifications',
-              onPressed: () => context.push('/notifications'),
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            decoration: BoxDecoration(
-              color: AppTheme.cardColor,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.borderColor),
-            ),
-            child: IconButton(
-              iconSize: 20,
-              padding: const EdgeInsets.all(8),
-              constraints: const BoxConstraints(),
+              iconSize: 22,
+              style: IconButton.styleFrom(
+                backgroundColor: AppTheme.cardColor,
+                minimumSize: const Size(48, 48),
+                side: const BorderSide(color: AppTheme.borderColor),
+              ),
               icon: const Icon(Icons.add_rounded, color: AppTheme.primaryColor),
               tooltip: 'New / Join Crew',
               onPressed: () => _showAddCrewOptions(context),
@@ -232,9 +261,9 @@ class MainShell extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildNavItem(0, Icons.people_outline_rounded, Icons.people_rounded, 'Crews', context),
-                _buildNavItem(1, Icons.local_fire_department_outlined, Icons.local_fire_department_rounded, 'Today', context),
-                _buildNavItem(2, Icons.calendar_month_outlined, Icons.calendar_month_rounded, 'Timeline', context),
+                _buildNavItem(0, Icons.home_outlined, Icons.home_rounded, 'Home', context),
+                _buildNavItem(1, Icons.calendar_month_outlined, Icons.calendar_month_rounded, 'Timeline', context),
+                _buildNavItem(2, Icons.people_outline_rounded, Icons.people_rounded, 'Crew', context),
                 _buildNavItem(3, Icons.person_outline_rounded, Icons.person_rounded, 'Profile', context),
               ],
             ),
@@ -253,35 +282,42 @@ class MainShell extends ConsumerWidget {
   ) {
     final isSelected = currentIndex == index;
 
-    return InkWell(
-      onTap: () => _onItemTapped(context, index),
-      borderRadius: BorderRadius.circular(16),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryColor.withOpacity(0.12) : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isSelected ? activeIcon : icon,
-              size: 22,
-              color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '$label tab',
+      child: InkWell(
+        onTap: () => _onItemTapped(context, index),
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? AppTheme.primaryColor.withOpacity(0.14) : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isSelected ? activeIcon : icon,
+                size: 22,
                 color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary,
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

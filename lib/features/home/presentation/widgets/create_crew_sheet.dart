@@ -114,32 +114,35 @@ class _CreateCrewSheetState extends ConsumerState<CreateCrewSheet> {
 
         if (_errorMessage != null) ...[
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppTheme.coralColor.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.coralColor.withOpacity(0.35)),
             ),
-            child: Text(
-              _errorMessage!,
-              style: const TextStyle(color: AppTheme.coralColor, fontSize: 13),
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline_rounded, color: AppTheme.coralColor, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _errorMessage!,
+                    style: const TextStyle(color: AppTheme.coralColor, fontSize: 13),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
         ],
 
-        const Text(
-          'Crew Name',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 8),
         TextField(
           controller: _nameController,
+          maxLength: 40,
           decoration: const InputDecoration(
+            labelText: 'Crew name',
             hintText: 'e.g. Besties, Dorm Crew, Coffee Club',
+            helperText: '1–40 characters',
           ),
         ),
         const SizedBox(height: 20),
@@ -160,30 +163,47 @@ class _CreateCrewSheetState extends ConsumerState<CreateCrewSheet> {
             return Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                child: InkWell(
-                  onTap: () => setState(() => _selectedCapacity = cap),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppTheme.primaryColor
-                          : AppTheme.surfaceColor,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
+                child: Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: '$cap people',
+                  child: InkWell(
+                    onTap: () => setState(() => _selectedCapacity = cap),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                      decoration: BoxDecoration(
                         color: isSelected
                             ? AppTheme.primaryColor
-                            : AppTheme.borderColor,
-                      ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '$cap people',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected ? Colors.black : AppTheme.textSecondary,
+                            : AppTheme.surfaceColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppTheme.primaryColor
+                              : AppTheme.borderColor,
                         ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isSelected) ...[
+                            const Icon(Icons.check_rounded, size: 14, color: AppColors.buttonDarkText),
+                            const SizedBox(width: 2),
+                          ],
+                          Flexible(
+                            child: Text(
+                              '$cap',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: isSelected ? AppColors.buttonDarkText : AppTheme.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

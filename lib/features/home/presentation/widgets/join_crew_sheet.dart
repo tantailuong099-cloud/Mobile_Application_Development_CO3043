@@ -104,33 +104,36 @@ class _JoinCrewSheetState extends ConsumerState<JoinCrewSheet> {
 
           if (_errorMessage != null) ...[
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppTheme.coralColor.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.coralColor.withOpacity(0.35)),
               ),
-              child: Text(
-                _errorMessage!,
-                style: const TextStyle(color: AppTheme.coralColor, fontSize: 13),
+              child: Row(
+                children: [
+                  const Icon(Icons.error_outline_rounded, color: AppTheme.coralColor, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(color: AppTheme.coralColor, fontSize: 13),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 14),
           ],
 
-          const Text(
-            'Invite Code',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 8),
           TextField(
             controller: _codeController,
+            maxLength: 8,
             textCapitalization: TextCapitalization.characters,
             decoration: const InputDecoration(
+              labelText: 'Invite code',
               hintText: 'e.g. 7H8K9M2P',
+              helperText: '8-character code from your crew owner',
               prefixIcon: Icon(Icons.vpn_key_outlined),
             ),
           ),

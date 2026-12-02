@@ -30,6 +30,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   int _selectedCameraIndex = 0;
   bool _isCameraInitialized = false;
   bool _isCapturing = false;
+  bool _isPermanentlyDenied = false;
   String? _cameraError;
 
   @override
@@ -62,6 +63,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   Future<void> _initCamera() async {
     setState(() {
       _cameraError = null;
+      _isPermanentlyDenied = false;
     });
 
     try {
@@ -70,14 +72,17 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
         if (status.isPermanentlyDenied) {
           if (mounted) {
             setState(() {
-              _cameraError = 'Quyền Camera đã bị tắt. Vui lòng mở Cài đặt ứng dụng để cấp quyền.';
+              _isPermanentlyDenied = true;
+              _cameraError =
+                  'Camera permission is turned off. Open App Settings to grant access, or choose a photo from your library.';
             });
           }
           return;
         } else if (status.isDenied) {
           if (mounted) {
             setState(() {
-              _cameraError = 'Ứng dụng cần quyền Camera để chụp ảnh thử thách.';
+              _cameraError =
+                  'Camera access is needed to capture a challenge photo. You can still choose a photo from your library.';
             });
           }
           return;
@@ -90,14 +95,14 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       } else {
         if (mounted) {
           setState(() {
-            _cameraError = 'Không tìm thấy camera trên thiết bị này.';
+            _cameraError = 'No camera was found on this device. Use the Photo Picker below instead.';
           });
         }
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _cameraError = 'Lỗi truy cập camera: $e';
+          _cameraError = 'Could not access the camera on this device. You can still choose a photo from your library.';
         });
       }
     }
@@ -124,11 +129,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
           _cameraError = null;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isCameraInitialized = false;
-          _cameraError = 'Không thể khởi động camera: $e';
+          _cameraError = 'Unable to start the camera preview. Try again or use the Photo Picker below.';
         });
       }
     }
@@ -138,7 +143,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     if (_cameras.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Thiết bị chỉ có 1 camera'),
+          content: Text('Only one camera is available on this device'),
           duration: Duration(seconds: 1),
         ),
       );
@@ -169,12 +174,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
             );
           }
         }
-      } catch (e) {
+      } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Chụp ảnh thất bại: $e'),
-              backgroundColor: AppTheme.coralColor,
+            const SnackBar(
+              content: Text('Could not capture photo. Please try again.'),
             ),
           );
         }
@@ -213,12 +217,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
           );
         }
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Không thể chọn ảnh: $e'),
-            backgroundColor: AppTheme.coralColor,
+          const SnackBar(
+            content: Text('Could not open that photo. Please choose a JPEG or PNG image.'),
           ),
         );
       }
@@ -230,16 +233,17 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: AppTheme.backgroundColor,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+          icon: const Icon(Icons.close_rounded, color: AppTheme.textPrimary, size: 28),
+          tooltip: 'Close',
           onPressed: () => context.pop(),
         ),
         title: Text(
-          widget.isReplace ? 'Chụp lại ảnh' : 'Daily Challenge',
-          style: const TextStyle(color: Colors.white, fontSize: 18),
+          widget.isReplace ? 'Replace Photo' : 'Daily Challenge',
+          style: const TextStyle(color: AppTheme.textPrimary, fontSize: 18),
         ),
       ),
       body: SafeArea(
@@ -288,29 +292,26 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                                 ),
                                 const SizedBox(height: 16),
                                 ElevatedButton.icon(
-                                  onPressed: _initCamera,
-                                  icon: const Icon(Icons.refresh_rounded),
-                                  label: const Text('Thử kết nối lại'),
+                                  onPressed: () => _pickImage(ImageSource.gallery),
+                                  icon: const Icon(Icons.photo_library_outlined),
+                                  label: const Text('Choose from Photo Picker'),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppTheme.primaryColor,
-                                    foregroundColor: AppTheme.cardColor,
+                                    foregroundColor: AppColors.buttonDarkText,
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                TextButton.icon(
-                                  onPressed: () => _pickImage(ImageSource.camera),
-                                  icon: const Icon(Icons.camera_alt_outlined),
-                                  label: const Text('Mở camera hệ thống'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppTheme.primaryColor,
-                                  ),
+                                OutlinedButton.icon(
+                                  onPressed: _initCamera,
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const Text('Retry Camera'),
                                 ),
-                                if (!kIsWeb) ...[
+                                if (!kIsWeb && _isPermanentlyDenied) ...[
                                   const SizedBox(height: 8),
                                   TextButton.icon(
                                     onPressed: openAppSettings,
                                     icon: const Icon(Icons.settings_outlined),
-                                    label: const Text('Mở Cài đặt quyền'),
+                                    label: const Text('Open App Settings'),
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppTheme.textSecondary,
                                     ),
@@ -349,27 +350,31 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                   IconButton(
                     iconSize: 32,
                     icon: const Icon(Icons.photo_library_outlined, color: Colors.white),
-                    tooltip: 'Chọn ảnh từ thư viện',
+                    tooltip: 'Choose photo from library',
                     onPressed: () => _pickImage(ImageSource.gallery),
                   ),
 
                   // Shutter button
-                  GestureDetector(
-                    onTap: _takePicture,
-                    child: Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 4),
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 60,
-                          height: 60,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppTheme.primaryColor,
+                  Semantics(
+                    button: true,
+                    label: 'Capture photo',
+                    child: GestureDetector(
+                      onTap: _takePicture,
+                      child: Container(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 4),
+                        ),
+                        child: Center(
+                          child: Container(
+                            width: 60,
+                            height: 60,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppTheme.primaryColor,
+                            ),
                           ),
                         ),
                       ),
@@ -380,7 +385,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                   IconButton(
                     iconSize: 32,
                     icon: const Icon(Icons.flip_camera_ios_outlined, color: Colors.white),
-                    tooltip: 'Đổi camera',
+                    tooltip: 'Switch camera',
                     onPressed: _flipCamera,
                   ),
                 ],

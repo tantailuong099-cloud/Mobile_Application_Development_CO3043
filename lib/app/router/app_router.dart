@@ -13,7 +13,6 @@ import '../../features/challenges/presentation/crew_detail_screen.dart';
 import '../../features/challenges/presentation/today_challenges_screen.dart';
 import '../../features/home/presentation/screens/crew_settings_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
-import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/photo/presentation/camera_screen.dart';
 import '../../features/photo/presentation/preview_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
@@ -61,10 +60,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/profile-setup',
         builder: (context, state) => const ProfileSetupScreen(),
-      ),
-      GoRoute(
-        path: '/notifications',
-        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/crews/:groupId',
@@ -142,9 +137,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) {
           int index = 0;
           final location = state.matchedLocation;
-          if (location.startsWith('/challenges')) {
+          if (location.startsWith('/timeline')) {
             index = 1;
-          } else if (location.startsWith('/timeline')) {
+          } else if (location.startsWith('/crews')) {
             index = 2;
           } else if (location.startsWith('/profile')) {
             index = 3;
@@ -154,7 +149,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/home',
-            builder: (context, state) => const HomeScreen(),
+            builder: (context, state) => const TodayChallengesScreen(),
           ),
           GoRoute(
             path: '/challenges',
@@ -163,6 +158,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/timeline',
             builder: (context, state) => const CalendarTimelineScreen(),
+          ),
+          GoRoute(
+            path: '/crews',
+            builder: (context, state) => const HomeScreen(),
           ),
           GoRoute(
             path: '/profile',

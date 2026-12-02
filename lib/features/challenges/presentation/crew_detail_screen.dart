@@ -119,6 +119,7 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
     final activeChallenge = challengeState.activeChallenge;
     final posts = timelineState.posts;
     final userAlreadyPosted = currentUser != null && posts.any((p) => p.author.id == currentUser.id);
+    final isOwner = crew.role == 'OWNER' || (currentUser != null && crew.ownerId == currentUser.id);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -127,6 +128,7 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          tooltip: 'Navigate up',
           onPressed: () => context.pop(),
         ),
         title: Text(
@@ -195,12 +197,11 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                                 Icon(Icons.flash_on_rounded, size: 12, color: AppTheme.primaryColor),
                                 SizedBox(width: 4),
                                 Text(
-                                  'TODAY\'S PROMPT',
+                                  'Today\'s prompt',
                                   style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
                                     color: AppTheme.primaryColor,
-                                    letterSpacing: 0.6,
                                   ),
                                 ),
                               ],
@@ -263,17 +264,21 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Start the conversation! Set a challenge prompt for your crew to snap today.',
+                      Text(
+                        isOwner
+                            ? 'Set today\'s single prompt for your crew to snap.'
+                            : 'Waiting for your crew owner to set today\'s prompt.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.4),
+                        style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.4),
                       ),
-                      const SizedBox(height: 18),
-                      ElevatedButton.icon(
-                        icon: const Icon(Icons.add_rounded),
-                        label: const Text('Create Prompt'),
-                        onPressed: () => _showCreateChallengeDialog(context),
-                      ),
+                      if (isOwner) ...[
+                        const SizedBox(height: 18),
+                        ElevatedButton.icon(
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Create Prompt'),
+                          onPressed: () => _showCreateChallengeDialog(context),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -284,20 +289,23 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Daily Moments',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.textPrimary,
-                      letterSpacing: -0.2,
+                  Semantics(
+                    header: true,
+                    child: const Text(
+                      'Daily Moments',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                        letterSpacing: -0.2,
+                      ),
                     ),
                   ),
-                  if (activeChallenge != null)
+                  if (activeChallenge == null && isOwner)
                     TextButton.icon(
                       style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                       onPressed: () => _showCreateChallengeDialog(context),
                       icon: const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppTheme.primaryColor),
@@ -310,8 +318,41 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
               ),
               const SizedBox(height: 12),
 
-              // Daily Frame Grid
-              _buildDailyFrameGrid(posts, crew.membersCount, crew, activeChallenge),
+              // Daily Frame Grid or Give-to-Get Lock Banner (FR-FEED-01 / FR-PRIV-01)
+              if (activeChallenge != null && !userAlreadyPosted)
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardColor,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppTheme.borderColor),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: const BoxDecoration(
+                          color: AppTheme.surfaceColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.lock_outline_rounded, size: 32, color: AppTheme.primaryColor),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Give-to-Get Locked',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Submit your photo for today\'s prompt to unlock ${crew.name}\'s photos (${posts.length}/${crew.membersCount} shared so far).',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.4),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                _buildDailyFrameGrid(posts, crew.membersCount, crew, activeChallenge),
               const SizedBox(height: 24),
 
               // Bottom Sticky Action Button
@@ -404,42 +445,55 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
               },
             ),
 
-            // Top right reaction pill
+            // Top right reaction pill (48x48dp minimum touch target)
             Positioned(
-              top: 10,
-              right: 10,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () {
-                  ref.read(timelineProvider.notifier).toggleReaction(
-                        groupId: widget.groupId,
-                        postId: post.id,
-                        currentReaction: post.hasReacted,
-                      );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.65),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.15)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        post.hasReacted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                        size: 14,
-                        color: post.hasReacted ? AppTheme.coralColor : Colors.white,
-                      ),
-                      if (post.reactionCount > 0) ...[
-                        const SizedBox(width: 4),
-                        Text(
-                          '${post.reactionCount}',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+              top: 4,
+              right: 4,
+              child: Semantics(
+                button: true,
+                label: '${post.hasReacted ? 'Remove heart' : 'Add heart'} for ${post.authorName}, ${post.reactionCount} reactions',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTap: () {
+                    ref.read(timelineProvider.notifier).toggleReaction(
+                          groupId: widget.groupId,
+                          postId: post.id,
+                          currentReaction: post.hasReacted,
+                        );
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.72),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: post.hasReacted
+                                ? AppTheme.coralColor
+                                : Colors.white.withOpacity(0.2),
+                          ),
                         ),
-                      ],
-                    ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              post.hasReacted ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                              size: 16,
+                              color: post.hasReacted ? AppTheme.coralColor : Colors.white,
+                            ),
+                            if (post.reactionCount > 0) ...[
+                              const SizedBox(width: 4),
+                              Text(
+                                '${post.reactionCount}',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
