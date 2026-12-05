@@ -84,14 +84,24 @@ class ChallengeNotifier extends StateNotifier<ChallengeState> {
     state = state.copyWith(selectedChallenge: challenge);
   }
 
-  Future<DailyChallengeModel?> createChallenge(String groupId, String prompt) async {
+  Future<DailyChallengeModel?> createChallenge(
+    String groupId,
+    String prompt, {
+    String? date,
+  }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final newChallenge = await _repository.createChallenge(groupId, prompt);
-      final updatedList = [...state.todayChallenges, newChallenge];
+      final newChallenge = await _repository.createChallenge(
+        groupId,
+        prompt,
+        date: date,
+      );
+      final todayStr = DateTime.now().toUtc().toIso8601String().split('T').first;
+      final isToday = date == null || date == todayStr;
+      final updatedList = isToday ? [newChallenge] : state.todayChallenges;
       state = state.copyWith(
         todayChallenges: updatedList,
-        selectedChallenge: newChallenge,
+        selectedChallenge: isToday ? newChallenge : state.selectedChallenge,
         isLoading: false,
       );
       return newChallenge;

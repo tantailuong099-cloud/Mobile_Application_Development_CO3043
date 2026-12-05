@@ -16,10 +16,17 @@ class ChallengeRepository {
     return list.map((json) => DailyChallengeModel.fromJson(json as Map<String, dynamic>)).toList();
   }
 
-  Future<DailyChallengeModel> createChallenge(String groupId, String prompt) async {
+  Future<DailyChallengeModel> createChallenge(
+    String groupId,
+    String prompt, {
+    String? date,
+  }) async {
     final response = await _dio.post(
       '/groups/$groupId/challenges',
-      data: {'prompt': prompt.trim()},
+      data: {
+        'prompt': prompt.trim(),
+        if (date != null && date.isNotEmpty) 'date': date,
+      },
     );
     return DailyChallengeModel.fromJson(response.data as Map<String, dynamic>);
   }
@@ -29,9 +36,18 @@ class ChallengeRepository {
       '/groups/$groupId/challenges/calendar',
       queryParameters: {'month': month},
     );
-    final data = response.data as Map<String, dynamic>;
-    final dates = data['activeDates'] as List? ?? [];
-    return dates.map((e) => e.toString()).toList();
+    final raw = response.data;
+    if (raw is List) {
+      return raw
+          .map((e) => e is Map ? (e['date'] ?? '').toString() : e.toString())
+          .where((d) => d.isNotEmpty)
+          .toList();
+    }
+    if (raw is Map<String, dynamic>) {
+      final dates = raw['activeDates'] as List? ?? [];
+      return dates.map((e) => e.toString()).toList();
+    }
+    return [];
   }
 
   Future<List<DailyChallengeModel>> getChallengesForDate(String groupId, String date) async {

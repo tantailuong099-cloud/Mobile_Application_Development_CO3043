@@ -201,9 +201,11 @@ class PostRepository {
     required String groupId,
     int limit = 20,
     String? cursor,
+    String? date,
   }) async {
     final queryParams = <String, dynamic>{'limit': limit};
     if (cursor != null) queryParams['cursor'] = cursor;
+    if (date != null && date.isNotEmpty) queryParams['date'] = date;
 
     final response = await _dio.get(
       '/groups/$groupId/timeline',

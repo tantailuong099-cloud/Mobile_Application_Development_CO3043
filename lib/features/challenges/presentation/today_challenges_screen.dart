@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/theme/motion_tokens.dart';
+import '../../../core/theme/neon_tokens.dart';
+import '../../../core/widgets/neon_button.dart';
+import '../../../core/widgets/neon_card.dart';
+import '../../../core/widgets/neon_loading.dart';
+import '../../../core/widgets/neon_text_field.dart';
+import '../../../core/widgets/streak_flame.dart';
 import '../../../data/models/crew_model.dart';
 import '../../home/presentation/widgets/create_crew_sheet.dart';
 import '../../home/presentation/widgets/join_crew_sheet.dart';
@@ -41,6 +50,121 @@ class _TodayChallengesScreenState extends ConsumerState<TodayChallengesScreen> {
     return DateTime.now().toUtc().toIso8601String().split('T').first;
   }
 
+  void _showOwnerChallengeDialog(String groupId, {String? initialPrompt}) {
+    final controller = TextEditingController(text: initialPrompt ?? '');
+    DateTime selectedDate = DateTime.now().toUtc();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final dateStr = selectedDate.toIso8601String().split('T').first;
+          return AlertDialog(
+            backgroundColor: NeonTokens.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(NeonTokens.radiusCard),
+              side: const BorderSide(color: NeonTokens.borderIdle),
+            ),
+            title: const Text(
+              'Set Daily Challenge',
+              style: TextStyle(
+                color: NeonTokens.textPrimary,
+                fontWeight: NeonTokens.weightHeading,
+                fontSize: 18,
+              ),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'One challenge per day for your crew:',
+                  style: TextStyle(fontSize: 13, color: NeonTokens.textSecondary),
+                ),
+                const SizedBox(height: NeonTokens.space12),
+                InkWell(
+                  borderRadius: BorderRadius.circular(NeonTokens.radiusButton),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: selectedDate,
+                      firstDate: DateTime.now().toUtc(),
+                      lastDate: DateTime.now().toUtc().add(const Duration(days: 365)),
+                    );
+                    if (picked != null) {
+                      setDialogState(() => selectedDate = picked);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(NeonTokens.space12),
+                    decoration: BoxDecoration(
+                      color: NeonTokens.background,
+                      borderRadius: BorderRadius.circular(NeonTokens.radiusButton),
+                      border: Border.all(color: NeonTokens.borderIdle),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.calendar_today_rounded, size: 16, color: NeonTokens.neonCyan),
+                        const SizedBox(width: NeonTokens.space8),
+                        Text(
+                          dateStr,
+                          style: const TextStyle(
+                            color: NeonTokens.textPrimary,
+                            fontWeight: NeonTokens.weightMetric,
+                          ),
+                        ),
+                        const Spacer(),
+                        const Text(
+                          'Pick Date',
+                          style: TextStyle(
+                            color: NeonTokens.neonCyan,
+                            fontSize: 12,
+                            fontWeight: NeonTokens.weightHeading,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: NeonTokens.space12),
+                NeonTextField(
+                  controller: controller,
+                  hintText: 'Enter challenge prompt...',
+                  maxLines: 2,
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel', style: TextStyle(color: NeonTokens.textSecondary)),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  final prompt = controller.text.trim();
+                  if (prompt.isEmpty) return;
+                  Navigator.pop(ctx);
+                  final created = await ref.read(challengeProvider.notifier).createChallenge(
+                        groupId,
+                        prompt,
+                        date: dateStr,
+                      );
+                  if (created != null && mounted) {
+                    _loadChallenges();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Challenge set for $dateStr!')),
+                    );
+                  }
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final crewState = ref.watch(crewProvider);
@@ -58,9 +182,7 @@ class _TodayChallengesScreenState extends ConsumerState<TodayChallengesScreen> {
     );
 
     if (crewState.isLoading && crewState.crews.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppTheme.primaryColor),
-      );
+      return const Center(child: NeonLoading());
     }
 
     if (selectedCrew == null) {
@@ -181,161 +303,182 @@ class _TodayChallengesScreenState extends ConsumerState<TodayChallengesScreen> {
                     : ListView(
                         padding: const EdgeInsets.all(16),
                         children: [
-                          // Single daily prompt card (FR-CHALLENGE-01 / Report Table 14)
-                          Card(
-                            margin: const EdgeInsets.only(bottom: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              side: const BorderSide(color: AppTheme.borderColor),
-                            ),
-                            child: Padding(
+                          // Single daily prompt card (NeonCard + flip reveal)
+                          RepaintBoundary(
+                            child: NeonCard(
                               padding: const EdgeInsets.all(20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.primaryColor.withOpacity(0.15),
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                        child: const Text(
-                                          'Today\'s prompt',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppTheme.primaryColor,
-                                          ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: NeonTokens.background,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: NeonTokens.neonCyan),
+                                      ),
+                                      child: const Text(
+                                        'Today\'s prompt',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: NeonTokens.weightHeading,
+                                          color: NeonTokens.neonCyan,
                                         ),
                                       ),
-                                      const Spacer(),
-                                      const Icon(Icons.schedule_rounded, size: 15, color: AppTheme.textSecondary),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '${_todayUtcDate()} UTC',
-                                        style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                                    ),
+                                    const Spacer(),
+                                    StreakFlame(streakDays: activeChallenge.isSubmitted ? 1 : 0, size: 22),
+                                    const SizedBox(width: NeonTokens.space8),
+                                    Text(
+                                      _todayUtcDate(),
+                                      style: const TextStyle(fontSize: 12, color: NeonTokens.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  activeChallenge.prompt,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: NeonTokens.weightHeading,
+                                    color: NeonTokens.textPrimary,
+                                    letterSpacing: -0.3,
+                                    height: 1.3,
+                                  ),
+                                ),
+                                if (selectedCrew.role == 'OWNER') ...[
+                                  const SizedBox(height: NeonTokens.space8),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton.icon(
+                                      onPressed: () => _showOwnerChallengeDialog(
+                                        selectedCrew.id,
+                                        initialPrompt: activeChallenge.prompt,
+                                      ),
+                                      icon: const Icon(Icons.edit_calendar_rounded, size: 16, color: NeonTokens.neonPink),
+                                      label: const Text(
+                                        'Owner: Set Daily Challenge',
+                                        style: TextStyle(
+                                          color: NeonTokens.neonPink,
+                                          fontSize: 13,
+                                          fontWeight: NeonTokens.weightHeading,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                if (activeChallenge.description != null &&
+                                    activeChallenge.description!.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    activeChallenge.description!,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      height: 1.4,
+                                      color: NeonTokens.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 16),
+
+                                // Submission & Give-to-Get state banner
+                                Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: NeonTokens.background,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: activeChallenge.isSubmitted
+                                          ? NeonTokens.neonGreen
+                                          : NeonTokens.borderIdle,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        activeChallenge.isSubmitted
+                                            ? Icons.lock_open_rounded
+                                            : Icons.lock_outline_rounded,
+                                        size: 20,
+                                        color: activeChallenge.isSubmitted
+                                            ? NeonTokens.neonGreen
+                                            : NeonTokens.neonCyan,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              activeChallenge.isSubmitted
+                                                  ? 'Submitted • Give-to-Get Unlocked'
+                                                  : 'Not Submitted • Give-to-Get Locked',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: NeonTokens.weightHeading,
+                                                color: activeChallenge.isSubmitted
+                                                    ? NeonTokens.neonGreen
+                                                    : NeonTokens.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              activeChallenge.isSubmitted
+                                                  ? 'You can now view today\'s photos from ${selectedCrew.name}.'
+                                                  : 'Submit your photo for today to unlock your crew\'s photos.',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                color: NeonTokens.textSecondary,
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    activeChallenge.prompt,
-                                    style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppTheme.textPrimary,
-                                      letterSpacing: -0.3,
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                  if (activeChallenge.description != null &&
-                                      activeChallenge.description!.isNotEmpty) ...[
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      activeChallenge.description!,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        height: 1.4,
-                                        color: AppTheme.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 16),
+                                ),
+                                const SizedBox(height: 18),
 
-                                  // Submission & Give-to-Get state banner (Report 6.1, NFR-A11Y-01)
-                                  Container(
-                                    padding: const EdgeInsets.all(14),
-                                    decoration: BoxDecoration(
-                                      color: activeChallenge.isSubmitted
-                                          ? AppTheme.successColor.withOpacity(0.12)
-                                          : AppTheme.surfaceColor,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: activeChallenge.isSubmitted
-                                            ? AppTheme.successColor.withOpacity(0.4)
-                                            : AppTheme.borderColor,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          activeChallenge.isSubmitted
-                                              ? Icons.lock_open_rounded
-                                              : Icons.lock_outline_rounded,
-                                          size: 20,
-                                          color: activeChallenge.isSubmitted
-                                              ? AppTheme.successColor
-                                              : AppTheme.primaryColor,
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                activeChallenge.isSubmitted
-                                                    ? 'Submitted • Give-to-Get Unlocked'
-                                                    : 'Not Submitted • Give-to-Get Locked',
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: activeChallenge.isSubmitted
-                                                      ? AppTheme.successColor
-                                                      : AppTheme.textPrimary,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                activeChallenge.isSubmitted
-                                                    ? 'You can now view today\'s photos from ${selectedCrew.name}.'
-                                                    : 'Submit your photo for today to unlock your crew\'s photos.',
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                  color: AppTheme.textSecondary,
-                                                  height: 1.35,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 18),
-
-                                  ElevatedButton.icon(
-                                    icon: Icon(
-                                      activeChallenge.isSubmitted
-                                          ? Icons.cached_rounded
-                                          : Icons.camera_alt_rounded,
-                                    ),
-                                    label: Text(
-                                      activeChallenge.isSubmitted
-                                          ? 'Replace Today\'s Photo'
-                                          : 'Submit Today\'s Photo',
-                                    ),
-                                    onPressed: () {
-                                      ref.read(challengeProvider.notifier).selectChallenge(activeChallenge);
-                                      context.push(
-                                        '/camera?groupId=${selectedCrew.id}&challengeId=${activeChallenge.id}&isReplace=${activeChallenge.isSubmitted}',
-                                      );
-                                    },
-                                  ),
-                                  const SizedBox(height: 10),
-                                  OutlinedButton.icon(
-                                    icon: const Icon(Icons.grid_view_rounded),
-                                    label: const Text('Open Crew Feed'),
-                                    onPressed: () {
-                                      ref.read(challengeProvider.notifier).selectChallenge(activeChallenge);
-                                      context.push('/crews/${selectedCrew.id}');
-                                    },
-                                  ),
-                                ],
-                              ),
+                                NeonButton(
+                                  icon: activeChallenge.isSubmitted
+                                      ? Icons.cached_rounded
+                                      : Icons.camera_alt_rounded,
+                                  label: activeChallenge.isSubmitted
+                                      ? 'Replace Today\'s Photo'
+                                      : 'Submit Today\'s Photo',
+                                  onPressed: () {
+                                    HapticFeedback.lightImpact();
+                                    ref.read(challengeProvider.notifier).selectChallenge(activeChallenge);
+                                    context.push(
+                                      '/camera?groupId=${selectedCrew.id}&challengeId=${activeChallenge.id}&isReplace=${activeChallenge.isSubmitted}',
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: 10),
+                                NeonButton(
+                                  isPrimary: false,
+                                  icon: Icons.grid_view_rounded,
+                                  label: 'Open Crew Feed',
+                                  onPressed: () {
+                                    ref.read(challengeProvider.notifier).selectChallenge(activeChallenge);
+                                    context.push('/crews/${selectedCrew.id}');
+                                  },
+                                ),
+                              ],
                             ),
                           ),
+                          )
+                              .animate()
+                              .flipV(
+                                begin: -0.08,
+                                end: 0,
+                                duration: MotionTokens.page,
+                                curve: MotionTokens.standard,
+                              )
+                              .fadeIn(duration: MotionTokens.normal),
                         ],
                       ),
       ),

@@ -1,7 +1,12 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/theme/motion_tokens.dart';
+import '../../../core/theme/neon_tokens.dart';
+import '../../../core/widgets/neon_border.dart';
 import '../../home/presentation/widgets/create_crew_sheet.dart';
 import '../../home/presentation/widgets/join_crew_sheet.dart';
 import '../../home/providers/crew_provider.dart';
@@ -17,6 +22,7 @@ class MainShell extends ConsumerWidget {
   });
 
   void _onItemTapped(BuildContext context, int index) {
+    HapticFeedback.selectionClick();
     switch (index) {
       case 0:
         context.go('/home');
@@ -37,16 +43,16 @@ class MainShell extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        decoration: const BoxDecoration(
-          color: AppTheme.cardColor,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(top: BorderSide(color: AppTheme.borderColor, width: 1)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(NeonTokens.space12),
+        child: NeonBorder(
+          duration: MotionTokens.neonSheet,
+          radius: NeonTokens.radiusCard,
+          fillColor: NeonTokens.surface,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
               child: Container(
@@ -154,6 +160,7 @@ class MainShell extends ConsumerWidget {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -231,28 +238,48 @@ class MainShell extends ConsumerWidget {
           ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: IconButton(
-              iconSize: 22,
-              style: IconButton.styleFrom(
-                backgroundColor: AppTheme.cardColor,
-                minimumSize: const Size(48, 48),
-                side: const BorderSide(color: AppTheme.borderColor),
+          if (currentIndex == 2)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: IconButton(
+                iconSize: 22,
+                style: IconButton.styleFrom(
+                  backgroundColor: NeonTokens.surface,
+                  minimumSize: const Size(48, 48),
+                  side: const BorderSide(color: NeonTokens.borderIdle),
+                ),
+                icon: const Icon(Icons.add_rounded, color: NeonTokens.neonCyan),
+                tooltip: 'New / Join Crew',
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  _showAddCrewOptions(context);
+                },
               ),
-              icon: const Icon(Icons.add_rounded, color: AppTheme.primaryColor),
-              tooltip: 'New / Join Crew',
-              onPressed: () => _showAddCrewOptions(context),
             ),
-          ),
         ],
       ),
-      body: child,
+      body: SafeArea(
+        child: PageTransitionSwitcher(
+          duration: MotionTokens.page,
+          transitionBuilder: (child, animation, secondaryAnimation) {
+            return FadeThroughTransition(
+              animation: animation,
+              secondaryAnimation: secondaryAnimation,
+              fillColor: NeonTokens.background,
+              child: child,
+            );
+          },
+          child: KeyedSubtree(
+            key: ValueKey<int>(currentIndex),
+            child: child,
+          ),
+        ),
+      ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
-          color: AppTheme.cardColor,
+          color: NeonTokens.background,
           border: Border(
-            top: BorderSide(color: AppTheme.borderColor, width: 0.8),
+            top: BorderSide(color: NeonTokens.borderIdle, width: 1.0),
           ),
         ),
         child: SafeArea(
@@ -290,13 +317,13 @@ class MainShell extends ConsumerWidget {
         onTap: () => _onItemTapped(context, index),
         borderRadius: BorderRadius.circular(16),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
+          duration: MotionTokens.fast,
+          curve: MotionTokens.standard,
           constraints: const BoxConstraints(minWidth: 64, minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primaryColor.withOpacity(0.14) : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            color: isSelected ? NeonTokens.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(NeonTokens.radiusButton),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -305,15 +332,25 @@ class MainShell extends ConsumerWidget {
               Icon(
                 isSelected ? activeIcon : icon,
                 size: 22,
-                color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary,
+                color: isSelected ? NeonTokens.neonCyan : NeonTokens.textSecondary,
+                shadows: isSelected
+                    ? [
+                        Shadow(
+                          color: NeonTokens.neonCyan.withValues(alpha: 0.75),
+                          blurRadius: NeonTokens.glowBlur,
+                        ),
+                      ]
+                    : null,
               ),
               const SizedBox(height: 4),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary,
+                  fontWeight: isSelected
+                      ? NeonTokens.weightHeading
+                      : NeonTokens.weightBody,
+                  color: isSelected ? NeonTokens.neonCyan : NeonTokens.textSecondary,
                 ),
               ),
             ],

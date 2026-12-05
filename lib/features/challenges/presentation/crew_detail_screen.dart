@@ -1,13 +1,24 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/config/api_config.dart';
+import '../../../core/theme/motion_tokens.dart';
+import '../../../core/theme/neon_tokens.dart';
+import '../../../core/widgets/develop_photo.dart';
+import '../../../core/widgets/neon_button.dart';
+import '../../../core/widgets/neon_card.dart';
+import '../../../core/widgets/neon_loading.dart';
+import '../../../core/widgets/neon_text_field.dart';
 import '../../../data/models/challenge_model.dart';
 import '../../../data/models/crew_model.dart';
 import '../../../data/models/post_model.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../home/providers/crew_provider.dart';
+import '../../timeline/presentation/submission_detail_screen.dart';
 import '../../timeline/providers/timeline_provider.dart';
 import '../providers/challenge_provider.dart';
 
@@ -34,64 +45,134 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
     ref.read(timelineProvider.notifier).loadTimeline(widget.groupId, refresh: true);
   }
 
-  void _showCreateChallengeDialog(BuildContext context) {
-    final controller = TextEditingController();
+  void _showCreateChallengeDialog(BuildContext context, {String? initialPrompt}) {
+    final controller = TextEditingController(text: initialPrompt ?? '');
+    DateTime selectedDate = DateTime.now().toUtc();
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
-          'New Challenge Prompt',
-          style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 18),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Set today\'s prompt for your crew photos (e.g. "Your desk right now", "Morning drink"):',
-              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.4),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final dateStr = selectedDate.toIso8601String().split('T').first;
+          return AlertDialog(
+            backgroundColor: NeonTokens.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(NeonTokens.radiusCard),
+              side: const BorderSide(color: NeonTokens.borderIdle),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                hintText: 'Enter prompt here...',
+            title: const Text(
+              'Set Daily Challenge',
+              style: TextStyle(
+                color: NeonTokens.textPrimary,
+                fontWeight: NeonTokens.weightHeading,
+                fontSize: 18,
               ),
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(110, 44),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () async {
-              final prompt = controller.text.trim();
-              if (prompt.isEmpty) return;
-              Navigator.pop(ctx);
-              final newCh = await ref.read(challengeProvider.notifier).createChallenge(widget.groupId, prompt);
-              if (newCh != null && mounted) {
-                _loadData();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Challenge created! Ready for photos.'),
-                    backgroundColor: AppTheme.successColor,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'One challenge per day for your crew. Choose a date and prompt:',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: NeonTokens.textSecondary,
+                    height: 1.4,
                   ),
-                );
-              }
-            },
-            child: const Text('Create Prompt'),
-          ),
-        ],
+                ),
+                const SizedBox(height: NeonTokens.space12),
+                InkWell(
+                  borderRadius: BorderRadius.circular(NeonTokens.radiusButton),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: selectedDate,
+                      firstDate: DateTime.now().toUtc(),
+                      lastDate: DateTime.now().toUtc().add(const Duration(days: 365)),
+                    );
+                    if (picked != null) {
+                      setDialogState(() => selectedDate = picked);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: NeonTokens.space12,
+                      vertical: NeonTokens.space12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: NeonTokens.background,
+                      borderRadius: BorderRadius.circular(NeonTokens.radiusButton),
+                      border: Border.all(color: NeonTokens.borderIdle),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.calendar_today_rounded, size: 16, color: NeonTokens.neonCyan),
+                        const SizedBox(width: NeonTokens.space8),
+                        Text(
+                          'Date: $dateStr',
+                          style: const TextStyle(
+                            color: NeonTokens.textPrimary,
+                            fontWeight: NeonTokens.weightMetric,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const Spacer(),
+                        const Text(
+                          'Change',
+                          style: TextStyle(
+                            color: NeonTokens.neonCyan,
+                            fontSize: 12,
+                            fontWeight: NeonTokens.weightHeading,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: NeonTokens.space12),
+                NeonTextField(
+                  controller: controller,
+                  hintText: 'Enter challenge prompt...',
+                  maxLines: 2,
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel', style: TextStyle(color: NeonTokens.textSecondary)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(110, 44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(NeonTokens.radiusButton),
+                  ),
+                ),
+                onPressed: () async {
+                  final prompt = controller.text.trim();
+                  if (prompt.isEmpty) return;
+                  Navigator.pop(ctx);
+                  final newCh = await ref.read(challengeProvider.notifier).createChallenge(
+                        widget.groupId,
+                        prompt,
+                        date: dateStr,
+                      );
+                  if (newCh != null && mounted) {
+                    _loadData();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Challenge set for $dateStr!'),
+                        backgroundColor: NeonTokens.surface,
+                      ),
+                    );
+                  }
+                },
+                child: const Text('Save Challenge'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -117,7 +198,17 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
     );
 
     final activeChallenge = challengeState.activeChallenge;
-    final posts = timelineState.posts;
+
+    // Only show today's active challenge posts, strictly 1 frame per member (retake updates in place)
+    final Map<String, PostModel> uniqueMemberPosts = {};
+    for (final post in timelineState.posts) {
+      if (activeChallenge != null && post.challengeId != activeChallenge.id) {
+        continue;
+      }
+      final authorKey = post.author.id.isNotEmpty ? post.author.id : post.id;
+      uniqueMemberPosts.putIfAbsent(authorKey, () => post);
+    }
+    final posts = uniqueMemberPosts.values.toList();
     final userAlreadyPosted = currentUser != null && posts.any((p) => p.author.id == currentUser.id);
     final isOwner = crew.role == 'OWNER' || (currentUser != null && crew.ownerId == currentUser.id);
 
@@ -140,6 +231,15 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
           ),
         ),
         actions: [
+          if (isOwner)
+            IconButton(
+              icon: const Icon(Icons.edit_calendar_rounded, color: NeonTokens.neonCyan),
+              tooltip: 'Set Daily Challenge',
+              onPressed: () => _showCreateChallengeDialog(
+                context,
+                initialPrompt: activeChallenge?.prompt,
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Refresh Frame',
@@ -165,20 +265,8 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
             children: [
               // Active Challenge Hero Card
               if (activeChallenge != null) ...[
-                Container(
+                NeonCard(
                   padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardColor,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AppTheme.primaryColor.withOpacity(0.35)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.06),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -188,20 +276,21 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withOpacity(0.18),
+                              color: NeonTokens.background,
                               borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: NeonTokens.neonCyan),
                             ),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.flash_on_rounded, size: 12, color: AppTheme.primaryColor),
+                                Icon(Icons.flash_on_rounded, size: 12, color: NeonTokens.neonCyan),
                                 SizedBox(width: 4),
                                 Text(
                                   'Today\'s prompt',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.primaryColor,
+                                    fontWeight: NeonTokens.weightHeading,
+                                    color: NeonTokens.neonCyan,
                                   ),
                                 ),
                               ],
@@ -210,15 +299,16 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppTheme.surfaceColor,
+                              color: NeonTokens.background,
                               borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: NeonTokens.borderIdle),
                             ),
                             child: Text(
                               '${posts.length}/${crew.membersCount} submitted',
                               style: const TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textSecondary,
+                                fontWeight: NeonTokens.weightMetric,
+                                color: NeonTokens.textSecondary,
                               ),
                             ),
                           ),
@@ -229,8 +319,8 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
                         activeChallenge.prompt,
                         style: const TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary,
+                          fontWeight: NeonTokens.weightHeading,
+                          color: NeonTokens.textPrimary,
                           letterSpacing: -0.3,
                           height: 1.3,
                         ),
@@ -357,16 +447,11 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
 
               // Bottom Sticky Action Button
               if (activeChallenge != null)
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: userAlreadyPosted ? AppTheme.surfaceColor : AppTheme.primaryColor,
-                    foregroundColor: userAlreadyPosted ? AppTheme.textPrimary : AppColors.buttonDarkText,
-                    side: userAlreadyPosted ? const BorderSide(color: AppTheme.borderColor) : null,
-                  ),
-                  icon: Icon(userAlreadyPosted ? Icons.cached_rounded : Icons.camera_alt_rounded),
-                  label: Text(userAlreadyPosted ? 'Retake Today\'s Snap' : 'Take Today\'s Snap'),
+                NeonButton(
+                  icon: userAlreadyPosted ? Icons.cached_rounded : Icons.camera_alt_rounded,
+                  label: userAlreadyPosted ? 'Retake Today\'s Snap' : 'Take Today\'s Snap',
                   onPressed: () {
+                    HapticFeedback.lightImpact();
                     context.push('/camera?groupId=${crew.id}&challengeId=${activeChallenge.id}&isReplace=$userAlreadyPosted');
                   },
                 ),
@@ -396,12 +481,17 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
         childAspectRatio: 0.76, // BeReal-like vertical photo card ratio
       ),
       itemBuilder: (context, index) {
-        if (index < posts.length) {
-          final post = posts[index];
-          return _buildPostCard(post);
-        } else {
-          return _buildWaitingCard(index + 1);
-        }
+        final disableAnimations =
+            MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+        final tile = index < posts.length
+            ? _buildPostCard(posts[index])
+            : _buildWaitingCard(index + 1);
+
+        if (disableAnimations) return tile;
+        return tile
+            .animate(delay: MotionTokens.stagger * index)
+            .fadeIn(duration: MotionTokens.normal, curve: MotionTokens.standard)
+            .slideY(begin: 0.15, end: 0, curve: MotionTokens.standard);
       },
     );
   }
@@ -409,41 +499,46 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
   Widget _buildPostCard(PostModel post) {
     final imageUrl = ApiConfig.resolveImageUrl(post.imagePath);
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () {
-        context.push('/submission/${post.id}', extra: post);
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.cardColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppTheme.borderColor),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Image
-            Image.network(
-              imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                color: AppTheme.surfaceColor,
-                child: const Center(
-                  child: Icon(Icons.broken_image_rounded, color: AppTheme.textSecondary, size: 32),
+    return OpenContainer(
+      transitionDuration: MotionTokens.page,
+      transitionType: ContainerTransitionType.fadeThrough,
+      closedColor: NeonTokens.surface,
+      openColor: NeonTokens.background,
+      closedElevation: 0,
+      openElevation: 0,
+      closedShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(NeonTokens.radiusCard),
+        side: const BorderSide(color: NeonTokens.borderIdle),
+      ),
+      openBuilder: (context, close) => SubmissionDetailScreen(post: post),
+      closedBuilder: (context, openContainer) => InkWell(
+        borderRadius: BorderRadius.circular(NeonTokens.radiusCard),
+        onTap: openContainer,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(NeonTokens.radiusCard),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Image with Polaroid develop reveal
+              DevelopPhoto(
+                child: Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: NeonTokens.surface,
+                    child: const Center(
+                      child: Icon(Icons.broken_image_rounded, color: NeonTokens.textSecondary, size: 32),
+                    ),
+                  ),
+                  loadingBuilder: (context, child, loadingProgress) {
+                    if (loadingProgress == null) return child;
+                    return Container(
+                      color: NeonTokens.surface,
+                      child: const Center(child: NeonLoading(size: 26, strokeWidth: 2.5)),
+                    );
+                  },
                 ),
               ),
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return Container(
-                  color: AppTheme.surfaceColor,
-                  child: const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryColor),
-                  ),
-                );
-              },
-            ),
 
             // Top right reaction pill (48x48dp minimum touch target)
             Positioned(
@@ -548,6 +643,7 @@ class _CrewDetailScreenState extends ConsumerState<CrewDetailScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

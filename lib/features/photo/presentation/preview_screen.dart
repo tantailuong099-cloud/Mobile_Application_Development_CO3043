@@ -4,6 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/theme/neon_tokens.dart';
+import '../../../core/widgets/complete_celebration.dart';
+import '../../../core/widgets/develop_photo.dart';
+import '../../../core/widgets/neon_border.dart';
+import '../../../core/widgets/neon_button.dart';
+import '../../../core/widgets/neon_text_field.dart';
 import '../../timeline/providers/timeline_provider.dart';
 
 class PreviewScreen extends ConsumerStatefulWidget {
@@ -59,13 +65,14 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
     setState(() => _isSubmitting = false);
 
     if (post != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Photo shared with your crew!'),
-          backgroundColor: AppTheme.successColor,
-        ),
+      await CompleteCelebration.show(
+        context,
+        title: widget.isReplaceInitial ? 'Snap Replaced!' : 'Challenge Complete!',
+        subtitle: 'Your crew\'s snaps are unlocked.',
       );
-      context.go('/crews/${widget.groupId}');
+      if (mounted) {
+        context.go('/crews/${widget.groupId}');
+      }
     } else {
       final err = ref.read(timelineProvider).errorMessage;
       if (err != null && (err.contains('already posted') || err.contains('409'))) {
@@ -132,16 +139,12 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Photo Container with responsive AspectRatio
-              ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardColor,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AppTheme.borderColor),
-                  ),
-                  child: AspectRatio(
-                    aspectRatio: 0.78,
+              NeonBorder(
+                radius: NeonTokens.radiusCard,
+                fillColor: NeonTokens.surface,
+                child: AspectRatio(
+                  aspectRatio: 0.78,
+                  child: DevelopPhoto(
                     child: widget.bytes.isNotEmpty
                         ? Image.memory(
                             widget.bytes,
@@ -191,44 +194,26 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
                 const SizedBox(height: 16),
               ],
 
-              // Caption input field
-              TextField(
+              // Caption input field (focus -> animated NeonBorder)
+              NeonTextField(
                 controller: _captionController,
                 maxLength: 120,
-                style: const TextStyle(color: AppTheme.textPrimary, fontSize: 15),
-                decoration: const InputDecoration(
-                  labelText: 'Caption (optional)',
-                  hintText: 'Add a thought or caption...',
-                  helperText: 'Up to 120 characters',
-                  prefixIcon: Icon(Icons.edit_note_rounded, color: AppTheme.textSecondary),
-                  counterStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-                ),
+                labelText: 'Caption (optional)',
+                hintText: 'Add a thought or caption...',
+                prefixIcon: Icons.edit_note_rounded,
               ),
               const SizedBox(height: 20),
 
-              // Primary Action Button (indeterminate progress, no fabricated % per Report 6.9)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
+              // Primary Action Button
+              NeonButton(
+                isLoading: _isSubmitting,
+                icon: _errorMessage != null ? Icons.refresh_rounded : Icons.send_rounded,
+                label: _isSubmitting
+                    ? 'Uploading photo...'
+                    : (_errorMessage != null
+                        ? 'Retry Upload'
+                        : (widget.isReplaceInitial ? 'Replace Snap' : 'Share with Circle')),
                 onPressed: _isSubmitting ? null : () => _submit(replace: widget.isReplaceInitial),
-                icon: _isSubmitting
-                    ? const SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.buttonDarkText,
-                        ),
-                      )
-                    : Icon(_errorMessage != null ? Icons.refresh_rounded : Icons.send_rounded, size: 20),
-                label: Text(
-                  _isSubmitting
-                      ? 'Uploading photo...'
-                      : (_errorMessage != null
-                          ? 'Retry Upload'
-                          : (widget.isReplaceInitial ? 'Replace Snap' : 'Share with Circle')),
-                ),
               ),
             ],
           ),

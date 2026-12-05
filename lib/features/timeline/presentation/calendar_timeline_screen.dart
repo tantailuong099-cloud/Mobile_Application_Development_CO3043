@@ -327,7 +327,7 @@ class _CalendarTimelineScreenState extends ConsumerState<CalendarTimelineScreen>
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          // Month navigation
+          // Month navigation + direct date picker
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -343,13 +343,46 @@ class _CalendarTimelineScreenState extends ConsumerState<CalendarTimelineScreen>
                 },
               ),
               Semantics(
-                header: true,
-                child: Text(
-                  '$monthName $year',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary,
+                button: true,
+                label: 'Pick a specific date',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () async {
+                    final nowUtc = DateTime.now().toUtc();
+                    final initial = _currentMonth.isAfter(nowUtc) ? nowUtc : _currentMonth;
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: initial,
+                      firstDate: DateTime(2024, 1, 1),
+                      lastDate: nowUtc,
+                    );
+                    if (picked != null && mounted) {
+                      setState(() {
+                        _currentMonth = DateTime(picked.year, picked.month);
+                      });
+                      final mStr = '${picked.year}-${picked.month.toString().padLeft(2, '0')}';
+                      ref.read(challengeProvider.notifier).loadCalendar(groupId, mStr);
+                      final dateStr = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+                      context.push('/timeline/day?groupId=$groupId&date=$dateStr');
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$monthName $year',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.event_rounded, size: 18, color: AppTheme.primaryColor),
+                      ],
+                    ),
                   ),
                 ),
               ),

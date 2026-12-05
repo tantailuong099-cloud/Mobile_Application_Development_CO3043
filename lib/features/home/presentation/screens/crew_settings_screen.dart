@@ -149,8 +149,19 @@ class _CrewSettingsScreenState extends ConsumerState<CrewSettingsScreen> {
     );
   }
 
-  void _showAddMemberModal(String crewName, String? inviteCode) {
-    final effectiveCode = (inviteCode != null && inviteCode.isNotEmpty) ? inviteCode : 'CREW24';
+  Future<void> _showAddMemberModal(String crewName, String? inviteCode) async {
+    String? effectiveCode = (inviteCode != null && inviteCode.isNotEmpty) ? inviteCode : null;
+    if (effectiveCode == null) {
+      effectiveCode = await ref.read(crewProvider.notifier).rotateInviteCode(widget.groupId);
+      if (!mounted) return;
+    }
+    if (effectiveCode == null || effectiveCode.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not generate invite code. Please try again.')),
+      );
+      return;
+    }
+    final codeToCopy = effectiveCode;
 
     showModalBottomSheet(
       context: context,
@@ -238,7 +249,7 @@ class _CrewSettingsScreenState extends ConsumerState<CrewSettingsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    effectiveCode,
+                    codeToCopy,
                     style: const TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w900,
@@ -261,7 +272,7 @@ class _CrewSettingsScreenState extends ConsumerState<CrewSettingsScreen> {
                           icon: const Icon(Icons.copy_rounded, size: 16),
                           label: const Text('Copy Code', style: TextStyle(fontWeight: FontWeight.w700)),
                           onPressed: () {
-                            Clipboard.setData(ClipboardData(text: effectiveCode));
+                            Clipboard.setData(ClipboardData(text: codeToCopy));
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text('Invite code copied to clipboard!'),
@@ -282,7 +293,7 @@ class _CrewSettingsScreenState extends ConsumerState<CrewSettingsScreen> {
                           icon: const Icon(Icons.share_rounded, size: 16),
                           label: const Text('Share Text', style: TextStyle(fontWeight: FontWeight.w600)),
                           onPressed: () {
-                            final message = 'Join my crew "$crewName" on Daily Crew! Use invite code: $effectiveCode';
+                            final message = 'Join my crew "$crewName" on Daily Crew! Use invite code: $codeToCopy';
                             Clipboard.setData(ClipboardData(text: message));
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(

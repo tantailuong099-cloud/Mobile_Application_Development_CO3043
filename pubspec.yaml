@@ -43,6 +43,11 @@ dependencies:
   camera_web: ^0.3.6
   permission_handler: ^11.4.0
   image: ^4.3.0
+  flutter_animate: ^4.5.2
+  animations: ^3.0.0
+  rive: ^0.14.11
+  lottie: ^3.8.2
+  confetti: ^0.8.0
 
 dev_dependencies:
   flutter_test:

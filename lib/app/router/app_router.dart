@@ -17,6 +17,7 @@ import '../../features/photo/presentation/camera_screen.dart';
 import '../../features/photo/presentation/preview_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/shell/presentation/main_shell.dart';
+import '../../features/showcase/presentation/neon_showcase_screen.dart';
 import '../../features/timeline/presentation/calendar_timeline_screen.dart';
 import '../../features/timeline/presentation/day_challenges_screen.dart';
 import '../../features/timeline/presentation/submission_detail_screen.dart';
@@ -32,7 +33,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       final isAuth = authState.isAuthenticated;
+      final isPublicShowcase = state.matchedLocation == '/neon-showcase';
       final isAuthRoute = state.matchedLocation == '/welcome' || state.matchedLocation == '/auth';
+
+      if (isPublicShowcase) {
+        return null;
+      }
 
       if (!isAuth && !isAuthRoute) {
         return '/welcome';
@@ -45,6 +51,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/neon-showcase',
+        builder: (context, state) => const NeonShowcaseScreen(),
+      ),
       GoRoute(
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),

@@ -1,10 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../../core/theme/motion_tokens.dart';
+import '../../../core/theme/neon_tokens.dart';
 import '../../../core/utils/image_compressor.dart';
+import '../../../core/widgets/neon_border.dart';
 import '../../../app/theme/app_theme.dart';
 
 class CameraScreen extends StatefulWidget {
@@ -155,6 +160,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
   Future<void> _takePicture() async {
     if (_isCapturing) return;
+    HapticFeedback.mediumImpact();
 
     if (_controller != null && _controller!.value.isInitialized) {
       setState(() => _isCapturing = true);
@@ -354,30 +360,37 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                     onPressed: () => _pickImage(ImageSource.gallery),
                   ),
 
-                  // Shutter button
+                  // Shutter button (NeonBorder + scaleXY press + mediumImpact haptic)
                   Semantics(
                     button: true,
                     label: 'Capture photo',
                     child: GestureDetector(
                       onTap: _takePicture,
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 4),
-                        ),
-                        child: Center(
+                      child: SizedBox(
+                        width: 78,
+                        height: 78,
+                        child: NeonBorder(
+                          radius: 39,
+                          borderWidth: 3,
+                          duration: MotionTokens.neonCta,
+                          glowOpacity: NeonTokens.buttonGlowOpacity,
+                          fillColor: NeonTokens.background,
+                          padding: const EdgeInsets.all(5),
                           child: Container(
-                            width: 60,
-                            height: 60,
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppTheme.primaryColor,
+                              color: NeonTokens.textPrimary,
                             ),
                           ),
                         ),
-                      ),
+                      )
+                          .animate(target: _isCapturing ? 1 : 0)
+                          .scaleXY(
+                            begin: 1.0,
+                            end: 0.9,
+                            duration: MotionTokens.fast,
+                            curve: MotionTokens.standard,
+                          ),
                     ),
                   ),
 
